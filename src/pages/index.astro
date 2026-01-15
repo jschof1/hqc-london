@@ -11,6 +11,7 @@ import FounderStory from '../components/FounderStory.astro';
 import ProcessSteps from '../components/ProcessSteps.astro';
 import GuaranteeSection from '../components/GuaranteeSection.astro';
 import TransformationGallery from '../components/TransformationGallery.astro';
+import { getWebhookEndpoint } from '../config/webhook';
 ---
 
 <Layout title="High Quality Clean | London's Premier Luxury Home Cleaning Service">
@@ -64,11 +65,10 @@ import TransformationGallery from '../components/TransformationGallery.astro';
 		</div>
 
 		<form
-		  action="https://api.web3forms.com/submit"
+		  action={getWebhookEndpoint('shortForm')}
 		  method="POST"
 		  class="mx-auto max-w-2xl bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-8"
 		>
-		<input type="hidden" name="access_key" value="7b89af3e-dcb0-44ef-a37a-6e2b3c93d8da">
 		  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 			<div>
 			  <label for="name" class="block text-sm font-medium text-white mb-2"

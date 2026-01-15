@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import HeroSection from '../components/HeroSection.astro';
+import { getWebhookEndpoint } from '../config/webhook';
 ---
 
 <Layout 
@@ -170,12 +171,10 @@ import HeroSection from '../components/HeroSection.astro';
         </div>
 
         <form
-          action="https://api.web3forms.com/submit"
+          action={getWebhookEndpoint('fullContact')}
           method="POST"
           class="bg-mist rounded-2xl p-8 md:p-10 border border-gold/50 shadow-soft"
         >
-          <input type="hidden" name="access_key" value="7b89af3e-dcb0-44ef-a37a-6e2b3c93d8da">
-          <input type="hidden" name="subject" value="Contact Form Submission from High Quality Clean Website">
           
           <div class="grid md:grid-cols-2 gap-6 mb-6">
             <label class="block">

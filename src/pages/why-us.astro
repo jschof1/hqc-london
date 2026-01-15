@@ -5,6 +5,7 @@ import HeroSection from '../components/HeroSection.astro';
 import TransformationGallery from '../components/TransformationGallery.astro';
 import CTABanner from '../components/CTABanner.astro';
 import ProcessStep from '../components/ProcessStep.astro';
+import { getWebhookEndpoint } from '../config/webhook';
 const WhyUsBlocks = [
   {
     step: 1,
@@ -805,9 +806,8 @@ const WhyUsBlocks = [
         </div>
         <form
           class="bg-white rounded-2xl p-8 md:p-10 border border-gold/50 shadow-soft"
-          action="#"
-          method="post"
-          onsubmit="event.preventDefault(); alert('Thank you — our concierge team will be in touch shortly.');"
+          action={getWebhookEndpoint('shortForm')}
+          method="POST"
         >
           <div class="grid md:grid-cols-2 gap-6 mb-6">
             <label class="block">
