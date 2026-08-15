@@ -1,0 +1,705 @@
+HQC Website Copywriting Batch 1 - Pedro Approved Draft
+Canonical extracted source for implementation review
+Source Gmail message ID: 1a003f391affbd32
+Source attachment: HQC_Website_Copywriting_Batch_1_Pedro_Approved_Draft.docx
+Source sent: 15 August 2026 06:44 BST
+Extraction note: client-facing wording below is Pedro-approved and must not be rewritten except for a material SEO or implementation reason.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+HQC Website Copywriting Batch 1 - Pedro Approved Draft
+
+HQC WEBSITE COPYWRITING | BATCH 1 | PEDRO APPROVED DRAFT
+
+HQC WEBSITE COPYWRITING
+Batch 1 - Pedro Approved Draft
+Prepared for Jack Schofield - SEO & Technical Review
+15 August 2026
+	Purpose: confirm SEO and technical implementation only. The commercial positioning, service architecture and client-facing message have already been approved by Pedro.
+
+
+
+Cover Note to Jack
+Hi Jack,
+Please find attached Copywriting Batch 1, covering the Homepage, Property & Facilities Cleaning, Office Cleaning and Home Cleaning pages.
+I have reviewed and approved the client-facing content in this batch. Please review the pages only from an SEO and technical implementation perspective, against the approved v2.1 control matrix.
+For each page, please confirm or amend the following:
+SEO title and meta description;
+H1-H3 heading structure;
+primary keyword ownership and any secondary keyword concerns;
+internal-link destinations;
+primary and secondary CTA destinations;
+service-selector, quotation and booking routes;
+schema implications;
+technical placeholders and provider dependencies;
+duplication or keyword-cannibalisation risk;
+template, mobile or implementation constraints.
+Please mark each page as one of:
+Approved
+Approved with technical/SEO amendment
+Needs discussion
+Where an amendment is required, please note the specific change rather than reopening the agreed commercial positioning unless there is a material SEO or implementation reason.
+Founder video, named proof and final GHL/provider hand-offs remain controlled placeholders where noted.
+Kind regards,
+Pedro
+
+
+	STATUS: PEDRO APPROVED DRAFT - FOR JACK'S SEO & TECHNICAL REVIEW
+
+
+
+PAGE 1 - HOMEPAGE
+	URL
+	/
+
+	Primary keyword
+	cleaning services London
+
+	SEO title
+	Professional Cleaning Services London | High Quality Clean
+
+	Meta description
+	Professional cleaning services for London homes, workplaces and managed properties. Find the right HQC service for the condition, outcome and work required.
+
+	Primary CTA
+	Find My Service
+
+	Secondary CTA
+	Request a Cleaning Quote
+
+	Route
+	Mixed-buyer routing page; Essential Clean suitability to Automaid when eligible, all others to quotation or assessment
+
+
+Hero
+H1 - The Right Cleaning Service for the Result You Need
+From recurring home cleaning to workplace programmes, property handovers and complex projects, High Quality Clean matches the service, labour and delivery approach to the condition of the space and the outcome required.
+Primary CTA: Find My Service
+Secondary CTA: Request a Cleaning Quote
+Supporting trust line: Join more than 300 clients who have chosen HQC.
+	DESIGN NOTE: Use a clean hero image or video still. Header logo compact and left aligned. Do not use the large textured logo as the main hero graphic.
+
+
+
+Start with what you need to achieve
+H2 - Tell Us the Result You Need
+You do not need to know the name of the cleaning service before you contact us.
+Tell us what is happening with the property, workplace or project and we will help identify the right route.
+Property & Facilities
+For property managers, estate and letting agents, block managers, developers and portfolio owners who need dependable cleaning support across individual properties or multiple sites.
+CTA: Explore Property & Facilities Cleaning
+Workplaces
+For offices and commercial sites requiring recurring cleaning programmes, one-off deep cleaning or professionally managed site support.
+CTA: Explore Workplace Cleaning
+Homes
+For private clients who need regular maintenance, a deeper restoration clean, move-in preparation, tenancy handover or post-construction cleaning.
+CTA: Find the Right Home Service
+Service selector
+H2 - What Do You Need Help With?
+Choose the situation that best describes what you need.
+Keep my home consistently clean
+Restore a home that needs more attention
+Prepare a property before moving in
+Prepare a property for handover
+Remove dust and residue after building work
+Arrange cleaning for a workplace
+Arrange cleaning across properties or a portfolio
+Discuss a large or complex property
+I am not sure
+	TECHNICAL PLACEHOLDER: selector logic routes Essential Clean-eligible users to suitability and Automaid; all other routes go to the appropriate GHL quotation or assessment journey.
+
+
+
+Cleaning Defined by the Outcome
+Two properties with the same number of bedrooms can require very different amounts of work.
+That is why HQC looks beyond property size alone.
+We consider:
+the current condition;
+the result you need;
+the areas and contents involved;
+access and practical constraints;
+specialist requirements;
+the labour needed to deliver the agreed scope.
+We then recommend the most appropriate service and delivery route.
+Supporting line: Clear scope. Labour-based quotations. Careful delivery.
+CTA: How HQC Pricing Works
+Cleaning Services for London Homes
+Essential Clean™ - Maintain and improve
+For maintenance-ready homes that need consistent care on a one-off, weekly or fortnightly basis.
+Eligible new weekly and fortnightly clients can receive 30% off their first clean with a minimum three-month recurring commitment.
+CTA: Check Essential Clean™ Suitability
+Deep Clean™ - Restore
+For homes where build-up, neglected areas or accumulated detail require more than routine maintenance.
+CTA: Request a Deep-Clean Quote
+Move-In Reset™ - Prepare for occupation
+For clients who want a property professionally prepared before moving in.
+CTA: Request a Move-In Reset™ Quote
+End of Tenancy™ - Prepare for handover
+For tenants, landlords and property professionals preparing a property at the end of an occupancy.
+CTA: Request an End of Tenancy Quote
+Post-Construction™ - Remove works residue
+For properties affected by construction, refurbishment or fit-out dust and residue.
+CTA: Request a Post-Construction Assessment
+One Cleaning Partner Across Properties, Projects and Portfolios
+Property teams often need more than one type of cleaning service.
+HQC supports estate agents, letting agents, property managers, block managers, developers and portfolio owners with coordinated cleaning across:
+move-ins and void properties;
+tenancy handovers;
+post-construction projects;
+communal areas;
+property presentation;
+repeat portfolio instructions.
+Rather than treating every instruction as an isolated booking, we can build a clearer route for repeat requirements, communication and service consistency.
+CTA: Discuss Your Property Requirements
+Cleaning Programmes Built Around the Workplace
+Recurring commercial cleaning should reflect how a site is actually used.
+For suitable workplace programmes, HQC agrees the service profile around:
+areas to be cleaned;
+tasks and frequencies;
+access arrangements;
+operating hours;
+equipment and storage;
+quality checks;
+communication and review.
+CTA: Request an Office Cleaning Proposal
+Secondary CTA: Arrange a Site Visit
+	VISUAL PLACEHOLDER: simplified Site Service Profile graphic - Site Review → Service Profile → Mobilisation → Delivery → Quality Review.
+
+
+
+When Routine Cleaning Is Not Enough
+Some properties and projects need more than an online price or standard cleaning checklist.
+Large properties, executive residences, specialist amenities, unusual finishes, complex access arrangements or multi-stage projects may require a structured assessment before we confirm the scope, team and price.
+CTA: Request a Complex Service Assessment
+	VISUAL PLACEHOLDER: Qualification → Assessment → Defined Scope → Delivery Plan → Controlled Delivery → Handover.
+
+
+
+Why Clients Choose HQC When the Result Matters
+The service matches the need
+We do not automatically prescribe the same clean to every property.
+The scope is made clear
+We distinguish what is included, excluded and subject to additional assessment.
+The labour is considered properly
+Our quotations reflect the work required rather than bedroom count alone.
+The team receives practical instructions
+Cleaners work from authorised service and property information, not assumptions.
+Complex work is assessed
+Where ordinary cleaning is not appropriate, we change the delivery route.
+Specialists are used where necessary
+HQC does not pretend that ordinary cleaners should carry out work requiring specialist competence.
+CTA: Why Choose HQC
+Chosen by More Than 300 Clients
+From private homes to workplaces and managed properties, clients have trusted HQC with a wide range of cleaning requirements across London.
+	PROOF PLACEHOLDER: three verified review cards - private client, property/landlord client, workplace/commercial client. Approved logos only after permission register is complete.
+
+
+
+CTA: Read Client Success Stories
+Pedro’s Vision for High Quality Clean
+High Quality Clean was built around a simple principle: the cleaning service should reflect the condition of the space and the result the client needs.
+That means moving away from vague promises and treating scope, labour, delivery and quality as connected decisions.
+Pedro’s aim is to build a cleaning company clients can rely on across homes, workplaces and property portfolios, with clear standards behind the service and practical controls behind the delivery.
+	FOUNDER VIDEO PLACEHOLDER: Meet Pedro, Founder of High Quality Clean. Pending approved 45-60 second asset, poster image, captions, transcript and hosting.
+
+
+
+CTA: About HQC
+Not Sure Which Cleaning Service You Need?
+Tell us what you are trying to achieve and we will help you find the right route.
+Primary CTA: Find My Service
+Secondary CTA: Request a Quote
+
+
+	STATUS: PEDRO APPROVED DRAFT - FOR JACK'S SEO & TECHNICAL REVIEW
+
+
+
+PAGE 2 - PROPERTY & FACILITIES CLEANING
+	URL
+	/property-facilities-cleaning-london/
+
+	Primary keyword
+	property management cleaning London
+
+	SEO title
+	Property Management Cleaning London | HQC
+
+	Meta description
+	Cleaning support for London property managers, agents, developers and portfolio teams. One partner for turnovers, communal areas, post-works cleaning and repeat property requirements.
+
+	Primary CTA
+	Discuss Your Property Requirements
+
+	Secondary CTA
+	Request a Site or Portfolio Assessment
+
+	Route
+	GHL property/commercial route
+
+
+H1 - Cleaning Support for London Property Managers, Agents and Facilities Teams
+One property may need a tenancy handover. Another may need a move-in reset, communal cleaning or post-construction support.
+HQC gives property professionals one controlled route for coordinating different cleaning requirements without forcing every property into the same service.
+Primary CTA: Discuss Your Property Requirements
+Secondary CTA: Request a Site or Portfolio Assessment
+One Partner Across the Property Lifecycle
+HQC can support:
+estate and letting agents;
+property managers;
+block managers;
+developers;
+multi-property landlords;
+relocation teams;
+family offices;
+facilities and operations teams.
+Our role can range from a single property instruction to ongoing cleaning support across a portfolio.
+Cleaning Defined by the Property Outcome
+Property cleaning is not one service.
+The right approach depends on what needs to happen next.
+Prepare for occupation
+Move-In Reset™ and void-property preparation.
+Prepare for handover
+End of Tenancy™ cleaning.
+Remove construction residue
+Post-Construction™ cleaning.
+Maintain shared spaces
+Communal area programmes.
+Coordinate repeated requirements
+Portfolio Cleaning Support.
+Manage unusual or complex work
+Complex Service Assessment.
+Property Services
+Estate & Lettings Agent Cleaning
+A coordinated route for turnovers, move-ins, tenancy cleaning and selected property presentation requirements.
+CTA: Estate & Lettings Agent Cleaning
+Move-In & Void Property Cleaning
+Preparation of empty or newly available properties for occupation, letting or presentation.
+CTA: Move-In & Void Property Cleaning
+End of Tenancy™
+A defined handover cleaning service without promises of deposit return or third-party approval.
+CTA: End of Tenancy Cleaning
+Post-Construction™
+Removal of appropriate building dust and residue following refurbishment, fit-out or construction work.
+CTA: Post-Construction Cleaning
+Communal Area Cleaning
+Recurring cleaning programmes for agreed shared areas.
+CTA: Communal Area Cleaning
+Portfolio Cleaning Support
+For clients who want consistent communication and repeat allocation across multiple properties.
+CTA: Portfolio Cleaning Support
+A Clearer Way to Mobilise Recurring Property Cleaning
+Where a recurring site or building requires a formal programme, HQC can establish a Site Service Profile covering:
+areas;
+tasks;
+frequencies;
+access;
+equipment;
+site requirements;
+communication;
+quality checks.
+	VISUAL PLACEHOLDER: simplified Site Service Profile visual, not the controlled internal form.
+
+
+
+CTA: Request a Site Assessment
+When the Requirement Is More Complex
+Large properties, unusual finishes, specialist amenities, access restrictions, live construction environments or multi-supplier projects may require a formal assessment before HQC confirms the service.
+The assessment helps define:
+scope;
+labour;
+programme;
+specialist involvement;
+practical controls;
+handover.
+CTA: Request a Complex Service Assessment
+Why Property Teams Use HQC
+One route for several cleaning outcomes
+Defined scope before work begins
+Labour planned against the requirement
+Site and property information communicated to teams
+Clear variation route where conditions change
+Specialist work separated from routine cleaning
+Repeat support available across portfolios
+	PROOF PLACEHOLDER: property-sector case study, for example Chelsea/Fulham portfolio relationship, subject to final permission status.
+
+
+
+Tell Us About the Property or Portfolio
+Whether you have one immediate instruction or recurring cleaning requirements across several properties, we can help determine the right service route.
+Primary CTA: Discuss Your Property Requirements
+Secondary CTA: Request a Site or Portfolio Assessment
+	FORM ROUTE: GHL property/commercial route. Final pipeline, tags, fields and automation are implementation dependencies.
+
+
+
+
+
+	STATUS: PEDRO APPROVED DRAFT - FOR JACK'S SEO & TECHNICAL REVIEW
+
+
+
+PAGE 3 - OFFICE CLEANING
+	URL
+	/office-cleaning-london/
+
+	Primary keyword
+	office cleaning London
+
+	SEO title
+	Office Cleaning London | Workplace Cleaning Programmes | HQC
+
+	Meta description
+	Professional office cleaning in London built around your workplace, operating hours, cleaning requirements and agreed service profile. Request an HQC site review.
+
+	Primary CTA
+	Request an Office Cleaning Proposal
+
+	Secondary CTA
+	Arrange a Site Visit
+
+	Route
+	GHL commercial pipeline
+
+
+H1 - Office Cleaning Programmes Built Around Your Workplace
+A good office-cleaning service should reflect how the workplace is used, when cleaning can take place and what standard must be maintained.
+HQC develops recurring office cleaning around an agreed service profile rather than relying on a generic checklist.
+Primary CTA: Request an Office Cleaning Proposal
+Secondary CTA: Arrange a Site Visit
+Cleaning That Fits the Way Your Workplace Operates
+Every office is different.
+The cleaning requirement may depend on:
+staff numbers;
+operating hours;
+kitchens and tea points;
+washrooms;
+meeting rooms;
+client-facing areas;
+flooring;
+waste arrangements;
+security;
+access windows;
+periodic requirements.
+We use that information to establish an appropriate programme.
+What an HQC Office Cleaning Programme Can Cover
+Depending on the agreed scope:
+workspaces and desks where authorised;
+meeting and conference rooms;
+reception areas;
+circulation areas;
+washrooms;
+kitchens and tea points;
+floors;
+bins and agreed waste handling;
+internal glass;
+touchpoints;
+periodic detail cleaning;
+selected specialist services.
+The final scope is agreed for the individual workplace.
+From Site Review to Mobilisation
+1. Understand the workplace
+We review the site, operating pattern and required outcome.
+2. Define the service profile
+We agree the areas, tasks and frequencies.
+3. Plan delivery
+We establish access, cleaner allocation, equipment and practical requirements.
+4. Mobilise
+The team receives the relevant site instructions.
+5. Review performance
+Cleaning quality and service requirements can be reviewed as the workplace changes.
+	VISUAL PLACEHOLDER: Site Review → Service Profile → Mobilisation → Delivery → Review.
+
+
+
+Not Every Task Needs the Same Frequency
+Efficient office cleaning is not simply about doing every task every day.
+A controlled programme can distinguish between:
+routine tasks;
+scheduled detail work;
+periodic cleaning;
+specialist work;
+one-off restoration.
+This helps focus labour where it delivers the most value.
+Commercial Deep Cleaning When Routine Maintenance Is Not Enough
+An office may occasionally require a deeper reset because of:
+accumulated build-up;
+refurbishment;
+an event;
+a period without adequate cleaning;
+occupancy changes;
+handover;
+operational disruption.
+These requirements are assessed separately from routine contract cleaning.
+CTA: Commercial Deep Cleaning
+Clear Scope. Labour-Based Quotations. Careful Delivery.
+Our commercial quotation considers:
+agreed cleaning scope;
+site size and layout;
+frequency;
+access;
+operating hours;
+labour required;
+equipment;
+periodic work;
+specialist services;
+practical site complexity.
+We do not publish a universal hourly or square-metre price and pretend every workplace requires the same level of work.
+CTA: How HQC Pricing Works
+Who We Work With
+HQC is suitable for:
+professional offices;
+operational teams;
+studios;
+charities;
+managed premises;
+selected client-facing commercial environments.
+	PROOF PLACEHOLDER: verified workplace case studies. Potential evidence categories include Wandsworth, Kentish Town and Central London. Use named organisations only where permission is confirmed.
+
+
+
+Changing Cleaning Provider?
+If you already use a cleaning contractor, tell us:
+what currently works;
+what does not;
+current frequency;
+current cleaning hours where known;
+preferred start date;
+any procurement or TUPE information available.
+You do not need to know every answer before contacting us.
+CTA: Request an Office Cleaning Proposal
+Tell Us About Your Workplace
+Provide the site address, approximate size, cleaning frequency and the main issues you want the programme to solve.
+We will confirm the next step, which may include a site visit before the proposal is finalised.
+Primary CTA: Request an Office Cleaning Proposal
+Secondary CTA: Arrange a Site Visit
+	FORM ROUTE: GHL commercial pipeline. Final tags, custom fields, upload handling and automation remain technical implementation items.
+
+
+
+
+
+	STATUS: PEDRO APPROVED DRAFT - FOR JACK'S SEO & TECHNICAL REVIEW
+
+
+
+PAGE 4 - HOME CLEANING
+	URL
+	/home-cleaning-london/
+
+	Primary keyword
+	home cleaning services London
+
+	SEO title
+	Home Cleaning Services London | High Quality Clean
+
+	Meta description
+	Professional home cleaning in London for regular maintenance, deep cleaning, move-ins, tenancy handovers and post-construction requirements. Find the right HQC service.
+
+	Primary CTA
+	Find My Home Cleaning Service
+
+	Secondary CTA
+	Request a Quote
+
+	Route
+	Home service selector; Essential Clean suitability or manual residential quote
+
+
+H1 - Home Cleaning Starts with the Result You Need
+Some homes need regular maintenance. Others need restoring after build-up, preparing before a move or clearing residue after building work.
+HQC helps you identify the right service before you book.
+Primary CTA: Find My Home Cleaning Service
+Secondary CTA: Request a Quote
+Which Home Cleaning Service Is Right for You?
+I want to keep my home consistently clean - Essential Clean™
+For maintenance-ready homes requiring a one-off, weekly or fortnightly maintenance service.
+CTA: Check Essential Clean™ Suitability
+My home needs more attention than a regular clean - Deep Clean™
+For build-up, neglected detail and homes that require restoration before maintenance cleaning is appropriate.
+CTA: Request a Deep-Clean Quote
+I am moving into a property - Move-In Reset™
+For preparing a home before occupation.
+CTA: Request a Move-In Reset™ Quote
+I am moving out - End of Tenancy™
+For preparing a property for tenancy handover.
+CTA: Request an End of Tenancy Quote
+Builders or decorators have finished - Post-Construction™
+For appropriate construction and refurbishment residue.
+CTA: Request a Post-Construction Assessment
+The property is large, unusual or complex - Complex Property Cleaning
+For requirements that need assessment before scope and price can be confirmed.
+CTA: Request a Complex Service Assessment
+Essential Clean™: Maintain and Improve
+Essential Clean™ is designed for homes that are already suitable for maintenance cleaning.
+Direct online booking may be available for:
+maintenance-ready one-off cleans;
+weekly cleaning;
+fortnightly cleaning.
+	Receive 30% off your first Essential Clean™ when you start a weekly or fortnightly plan with a minimum three-month commitment.
+
+
+
+A one-off Essential Clean™ can be booked where the property is suitable, but does not qualify for the recurring-client introductory offer.
+	TECHNICAL PLACEHOLDER: Essential Clean eligibility test and verified Automaid booking hand-off.
+
+
+
+CTA: Check My Home
+When Essential Clean™ Is Not the Right Service
+We may recommend a different service where there is:
+heavy build-up;
+neglected areas;
+restoration-level cleaning;
+an End of Tenancy requirement;
+a move-in requirement;
+construction residue;
+specialist cleaning;
+unusual property complexity.
+That protects both the client and the cleaning team from beginning with a service that does not match the actual requirement.
+We Do Not Price Bedrooms Alone
+Property size matters, but it does not tell the whole story.
+Two two-bedroom homes may require very different amounts of work because of:
+bathrooms;
+additional rooms;
+contents;
+current condition;
+floors;
+access;
+specialist requirements.
+Our pricing approach considers the work required to achieve the agreed outcome.
+CTA: How HQC Pricing Works
+Not Sure What You Need?
+You do not need to diagnose the service yourself.
+Answer a few questions about:
+the property;
+its current condition;
+whether it is occupied;
+what you want to achieve;
+timing;
+any move or building work;
+unusual requirements.
+We will recommend the appropriate route.
+CTA: Find My Service
+Cleaning with Clear Boundaries
+We believe clients should understand what they are buying.
+The agreed service should make clear:
+what is included;
+what is not included;
+which extras have been selected;
+whether specialist treatment is required;
+whether access or condition may affect delivery.
+Where conditions differ materially from the information supplied, HQC may pause and recommend a different service or additional scope before continuing.
+Chosen by More Than 300 Clients
+HQC has worked with private clients across London, including clients who live abroad and rely on us to look after their London properties.
+	PROOF PLACEHOLDER: Chelsea recurring-client story and Fulham referral relationship, subject to final permission confirmation.
+
+
+
+Potential proof message: Clients trust HQC to care for London homes even when they are not in the country.
+This message should be used only once the supporting client permissions and evidence are confirmed.
+Find the Right Cleaning Route for Your Home
+If your home is maintenance-ready, you may be able to book Essential Clean™ directly.
+If it needs something more, tell us about the property and we will recommend the appropriate quotation or assessment route.
+Primary CTA: Find My Home Cleaning Service
+Secondary CTA: Request a Quote
+
+
+Shared Design Notes for Batch 1
+	STATUS: PEDRO APPROVED DRAFT - FOR JACK'S SEO & TECHNICAL REVIEW
+
+
+
+Header
+Use the cleaner, flat logo treatment in the sticky header.
+Recommended structure:
+	[HQC logo] | Property & Facilities | Workplaces | Homes | How It Works | Proof | Contact | Request a Quote
+
+
+
+Do not include the tagline inside the navigation header.
+Mobile: logo left, menu icon right, compact conversion CTA where practical.
+Dark sections
+Use the gold-on-charcoal logo treatment selectively for premium brand moments, including:
+founder section;
+strong trust statement;
+footer;
+video closing frame;
+occasional brand-break section.
+Do not make every section black and gold. The site should feel operationally confident rather than decorative.
+Footer
+The full lock-up can be used here:
+	HQC
+High Quality Clean
+Est. 2021 | London
+
+Cleaning Defined by the Outcome
+
+
+
+The legal footer should still identify High Quality Clean Ltd.
+Hero treatment
+Prioritise the H1, explanation, service selector/CTA, human or property imagery and proof.
+Do not use the large full logo as the homepage hero.
+The logo should establish identity without competing with the sales proposition.
+Social proof
+Use restrained proof cards rather than a wall of logos.
+Suggested pattern:
+	★★★★★
+Short verified quotation
+Client name / public review name
+Service or location context
+
+
+
+Selected company logos should appear separately and only where permission is confirmed.
+Video closing frame
+Use the charcoal-and-gold logo treatment for the final 2-3 seconds of the founder video.
+	HQC
+Cleaning Defined by the Outcome
+Find Your Service → highqualityclean.co.uk
+
+
+
+Jack Review Summary
+Please record one status per page:
+	Homepage
+	Approved / Approved with technical-SEO amendment / Needs discussion
+
+	Property & Facilities Cleaning
+	Approved / Approved with technical-SEO amendment / Needs discussion
+
+	Office Cleaning
+	Approved / Approved with technical-SEO amendment / Needs discussion
+
+	Home Cleaning
+	Approved / Approved with technical-SEO amendment / Needs discussion
+
+
+Reviewer comments:
+________________________________________________________________________________
+________________________________________________________________________________
+________________________________________________________________________________
+________________________________________________________________________________
+________________________________________________________________________________
+________________________________________________________________________________
+High Quality Clean | Cleaning Defined by the Outcome | Controlled Copy Review

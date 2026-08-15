@@ -8,7 +8,13 @@ export const prerender = true;
 
 export function getStaticPaths() {
   return outcomePages
-    .filter((page) => !['request-a-quote', 'cleaning-faqs'].includes(page.slug))
+    .filter((page) => ![
+      'request-a-quote',
+      'cleaning-faqs',
+      'property-facilities-cleaning-london',
+      'office-cleaning-london',
+      'home-cleaning-london'
+    ].includes(page.slug))
     .map((page) => ({
     params: { slug: page.slug },
     props: { page }

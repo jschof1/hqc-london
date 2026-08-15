@@ -1,0 +1,9 @@
+---
+import BatchOneDocument from '../components/BatchOneDocument.astro';
+import { getBatchOnePage } from '../data/batch-one-pages';
+
+const page = getBatchOnePage('home-cleaning-london');
+if (!page) throw new Error('Home Cleaning Batch 1 source is missing');
+---
+
+<BatchOneDocument page={page} />

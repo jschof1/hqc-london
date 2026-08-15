@@ -1,0 +1,58 @@
+---
+import type { BatchOnePage as BatchOnePageData } from '../data/batch-one-pages';
+import { approvedPageBlocks } from '../data/batch-one-pages';
+
+interface Props {
+  page: BatchOnePageData;
+}
+
+const { page } = Astro.props;
+const blocks = approvedPageBlocks(page);
+const firstHeading = blocks.findIndex((block) => block.type === 'heading');
+const heroBlocks = blocks.slice(0, firstHeading);
+const contentBlocks = blocks.slice(firstHeading);
+const selectorId = page.slug === 'home-cleaning-london'
+  ? 'home-service-selector'
+  : page.slug === 'home'
+    ? 'find-my-service'
+    : undefined;
+---
+
+<main class="bg-porcelain pt-20">
+  <section class="relative overflow-hidden bg-midnight text-white">
+    <img src={page.heroImage} alt="" class="absolute inset-0 h-full w-full object-cover opacity-30" width="1600" height="1100" fetchpriority="high" />
+    <div class="absolute inset-0 bg-gradient-to-r from-midnight via-midnight/90 to-midnight/45"></div>
+    <div class="relative mx-auto flex min-h-[680px] max-w-[1440px] flex-col justify-center px-5 py-24 sm:px-8 lg:px-14">
+      <p class="section-kicker">{page.eyebrow}</p>
+      <h1 class="mt-6 max-w-5xl font-serif text-[clamp(3rem,6.2vw,6.6rem)] font-medium leading-[.92] tracking-[-.035em]">{page.h1}</h1>
+      <div class="mt-8 max-w-3xl space-y-4 text-lg leading-8 text-white/80 md:text-xl">
+        {heroBlocks.map((block) => block.type === 'copy' && <p>{block.text}</p>)}
+      </div>
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+        {heroBlocks.map((block) => block.type === 'cta' && (
+          <a class:list={['button', block.secondary ? 'button-ghost' : 'button-primary']} href={block.href}>{block.label}</a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <div id={selectorId} class="scroll-mt-20">
+    <div class="mx-auto max-w-5xl px-5 py-20 sm:px-8 md:py-28">
+      {contentBlocks.map((block) => {
+        if (block.type === 'heading' && block.level === 2) {
+          return <h2 class="mt-20 first:mt-0 font-serif text-4xl font-medium leading-tight text-midnight md:text-6xl">{block.text}</h2>;
+        }
+        if (block.type === 'heading') {
+          return <h3 class="mt-10 font-serif text-3xl font-medium leading-tight text-midnight md:text-4xl">{block.text}</h3>;
+        }
+        if (block.type === 'copy') {
+          return <p class="mt-4 max-w-4xl text-lg leading-8 text-slate">{block.text}</p>;
+        }
+        if (block.type === 'choice') {
+          return <a class="mt-4 flex min-h-14 max-w-4xl items-center justify-between rounded-xl border border-midnight/10 bg-white px-5 py-4 font-semibold text-midnight no-underline transition hover:border-copper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" href={block.href}>{block.text}<span aria-hidden="true" class="text-copper">→</span></a>;
+        }
+        return <a class:list={['button mt-6 mr-3', block.secondary ? 'border border-midnight/20 text-midnight' : 'button-dark']} href={block.href}>{block.label}</a>;
+      })}
+    </div>
+  </div>
+</main>

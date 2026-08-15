@@ -1,0 +1,42 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from './Header.astro';
+import BatchOnePage from './BatchOnePage.astro';
+import type { BatchOnePage as BatchOnePageData } from '../data/batch-one-pages';
+
+interface Props {
+  page: BatchOnePageData;
+}
+
+const { page } = Astro.props;
+const baseUrl = 'https://highqualityclean.co.uk';
+const canonicalUrl = new URL(page.path, baseUrl).href;
+const isHome = page.slug === 'home';
+const pageType = page.slug === 'home-cleaning-london' ? ['CollectionPage', 'WebPage'] as const : 'WebPage';
+const schemaNodes = isHome
+  ? [{
+      '@type': 'ItemList',
+      '@id': `${baseUrl}/#service-families`,
+      name: 'High Quality Clean service families',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Property & Facilities', url: `${baseUrl}/property-facilities-cleaning-london/` },
+        { '@type': 'ListItem', position: 2, name: 'Workplaces', url: `${baseUrl}/commercial-cleaning-london/` },
+        { '@type': 'ListItem', position: 3, name: 'Homes', url: `${baseUrl}/home-cleaning-london/` }
+      ]
+    }]
+  : [{
+      '@type': 'Service',
+      '@id': `${canonicalUrl}#service`,
+      name: page.h1,
+      description: page.metaDescription,
+      url: canonicalUrl,
+      serviceType: page.primaryKeyword,
+      provider: { '@id': `${baseUrl}/#organization` },
+      areaServed: { '@type': 'AdministrativeArea', name: 'London' }
+    }];
+---
+
+<Layout title={page.seoTitle} description={page.metaDescription} pageType={pageType} schemaNodes={schemaNodes}>
+  <Header />
+  <BatchOnePage page={page} />
+</Layout>

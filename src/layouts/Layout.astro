@@ -31,6 +31,7 @@ const canonicalPath = Astro.url?.pathname
   : '/';
 const canonicalUrl = new URL(canonicalPath, baseUrl).href;
 const defaultImage = `${baseUrl}/images/luxury-home/hyde-park-apartment.webp`;
+const siteDescription = 'Outcome-led cleaning for London homes, workplaces, managed properties and complex projects.';
 const serviceAreaNames = ['London', 'Central London', 'West London', 'South West London', 'North London', 'East London'];
 
 const sameAs = [
@@ -49,7 +50,7 @@ const organizationNode = {
   name: 'High Quality Clean',
   alternateName: 'High Quality Clean',
   url: baseUrl,
-  description,
+  description: siteDescription,
   image: defaultImage,
   logo: `${baseUrl}/favicon.ico`,
   email: 'sales@highqualityclean.co.uk',
@@ -95,7 +96,7 @@ const websiteNode = {
   '@id': `${baseUrl}/#website`,
   url: baseUrl,
   name: 'High Quality Clean',
-  description,
+  description: siteDescription,
   inLanguage: 'en-GB',
   publisher: { '@id': organizationNode['@id'] },
   potentialAction: {
