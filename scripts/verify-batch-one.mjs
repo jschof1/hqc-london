@@ -12,6 +12,7 @@ const component = await read('src/components/BatchOnePage.astro');
 const document = await read('src/components/BatchOneDocument.astro');
 const layout = await read('src/layouts/Layout.astro');
 const dynamicPage = await read('src/pages/[slug].astro');
+const approvedSource = await read('docs/HQC_Website_Copywriting_Batch_1_Pedro_Approved_Draft.txt');
 
 const pages = [
   ['home', '/', 'Professional Cleaning Services London | High Quality Clean', 'The Right Cleaning Service for the Result You Need', 'Find My Service', '#find-my-service', 'Request a Cleaning Quote', '/request-a-quote/'],
@@ -41,6 +42,21 @@ for (const route of [
 expect(component.includes('<h1') && component.includes('page.h1'), 'Template must render the approved H1');
 expect(component.includes("page.slug === 'home'") && component.includes("'find-my-service'"), 'Homepage primary CTA must resolve to its visible selector');
 expect(component.includes('block.level === 2') && component.includes('<h2') && component.includes('<h3'), 'Template must preserve H2/H3 hierarchy');
+expect(data.includes("'Supporting trust line:'") && data.includes("'Supporting line:'") && data.includes('line.slice(presentationalPrefix.length).trim()'), 'Editorial supporting-line prefixes must be stripped while preserving approved copy');
+expect(component.includes('aria-pressed="false"') && component.includes('aria-live="polite"') && component.includes("choice.setAttribute('aria-pressed'"), 'Selectors must expose pressed state and a live result region');
+expect((data.match(/selectorChoices:/g) ?? []).length === 2, 'Homepage and Home Cleaning must each define selector choices');
+expect(data.includes('Expected ${expectedChoices} selector choices'), 'Selector parser must enforce the configured option count');
+for (const proofLine of [
+  'Chosen by More Than 300 Clients',
+  'HQC has worked with private clients across London, including clients who live abroad and rely on us to look after their London properties.',
+  'PROOF PLACEHOLDER: Chelsea recurring-client story and Fulham referral relationship, subject to final permission confirmation.',
+  'Potential proof message: Clients trust HQC to care for London homes even when they are not in the country.',
+  'This message should be used only once the supporting client permissions and evidence are confirmed.'
+]) {
+  expect(approvedSource.includes(proofLine), `Canonical proof control line is missing from source: ${proofLine}`);
+  expect(data.includes(`'${proofLine}'`), `Home proof control must suppress exact source line: ${proofLine}`);
+}
+expect(data.includes('page.controlledProofLines?.includes(line)'), 'Parser must suppress controlled proof before rendering');
 expect(document.includes("'@type': 'Service'") && document.includes("'@type': 'ItemList'"), 'Batch pages must provide page-specific Service and homepage ItemList schema');
 expect(layout.includes('<link rel="canonical" href={canonicalUrl}'), 'Shared layout must emit a self-referencing canonical');
 expect(layout.includes('description: siteDescription'), 'Organization and website schema must use stable site copy');

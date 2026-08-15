@@ -17,9 +17,9 @@ export type BatchOnePage = {
   heroImage: string;
   sectionHeadings: string[];
   h3Headings: string[];
-  selectorChoices?: Record<string, string>;
+  selectorChoices?: Record<string, { href: string; cta: string }>;
   ctaRouteOverrides?: Record<string, string>;
-  hiddenLines?: string[];
+  controlledProofLines?: string[];
 };
 
 const quote = '/request-a-quote/';
@@ -72,15 +72,15 @@ export const batchOnePages: BatchOnePage[] = [
       'Post-Construction™ - Remove works residue'
     ],
     selectorChoices: {
-      'Keep my home consistently clean': `${quote}?route=residential&service=essential-clean&buyer=home`,
-      'Restore a home that needs more attention': `${quote}?route=residential&service=deep-clean`,
-      'Prepare a property before moving in': `${quote}?route=residential&service=move-in`,
-      'Prepare a property for handover': `${quote}?route=residential&service=end-of-tenancy`,
-      'Remove dust and residue after building work': `${quote}?route=complex&service=post-construction`,
-      'Arrange cleaning for a workplace': '/office-cleaning-london/',
-      'Arrange cleaning across properties or a portfolio': '/property-facilities-cleaning-london/',
-      'Discuss a large or complex property': `${quote}?route=complex&service=complex-property`,
-      'I am not sure': quote
+      'Keep my home consistently clean': { href: `${quote}?route=residential&service=essential-clean&buyer=home`, cta: 'Check Essential Clean™ Suitability' },
+      'Restore a home that needs more attention': { href: `${quote}?route=residential&service=deep-clean`, cta: 'Request a Deep-Clean Quote' },
+      'Prepare a property before moving in': { href: `${quote}?route=residential&service=move-in`, cta: 'Request a Move-In Reset™ Quote' },
+      'Prepare a property for handover': { href: `${quote}?route=residential&service=end-of-tenancy`, cta: 'Request an End of Tenancy Quote' },
+      'Remove dust and residue after building work': { href: `${quote}?route=complex&service=post-construction`, cta: 'Request a Post-Construction Assessment' },
+      'Arrange cleaning for a workplace': { href: '/office-cleaning-london/', cta: 'Explore Workplace Cleaning' },
+      'Arrange cleaning across properties or a portfolio': { href: '/property-facilities-cleaning-london/', cta: 'Explore Property & Facilities Cleaning' },
+      'Discuss a large or complex property': { href: `${quote}?route=complex&service=complex-property`, cta: 'Request a Complex Service Assessment' },
+      'I am not sure': { href: quote, cta: 'Request a Quote' }
     }
   },
   {
@@ -216,7 +216,18 @@ export const batchOnePages: BatchOnePage[] = [
       'Find My Service': '#home-service-selector',
       'Request a Complex Service Assessment': `${quote}?route=complex&service=complex-property`
     },
-    hiddenLines: [
+    selectorChoices: {
+      'I want to keep my home consistently clean - Essential Clean™': { href: `${quote}?route=residential&service=essential-clean&buyer=home`, cta: 'Check Essential Clean™ Suitability' },
+      'My home needs more attention than a regular clean - Deep Clean™': { href: `${quote}?route=residential&service=deep-clean`, cta: 'Request a Deep-Clean Quote' },
+      'I am moving into a property - Move-In Reset™': { href: `${quote}?route=residential&service=move-in`, cta: 'Request a Move-In Reset™ Quote' },
+      'I am moving out - End of Tenancy™': { href: `${quote}?route=residential&service=end-of-tenancy`, cta: 'Request an End of Tenancy Quote' },
+      'Builders or decorators have finished - Post-Construction™': { href: `${quote}?route=complex&service=post-construction`, cta: 'Request a Post-Construction Assessment' },
+      'The property is large, unusual or complex - Complex Property Cleaning': { href: `${quote}?route=complex&service=complex-property`, cta: 'Request a Complex Service Assessment' }
+    },
+    controlledProofLines: [
+      'Chosen by More Than 300 Clients',
+      'HQC has worked with private clients across London, including clients who live abroad and rely on us to look after their London properties.',
+      'PROOF PLACEHOLDER: Chelsea recurring-client story and Fulham referral relationship, subject to final permission confirmation.',
       'Potential proof message: Clients trust HQC to care for London homes even when they are not in the country.',
       'This message should be used only once the supporting client permissions and evidence are confirmed.'
     ]
@@ -265,10 +276,15 @@ const controlledPrefixes = [
   'FORM ROUTE:'
 ];
 
+const presentationalPrefixes = [
+  'Supporting trust line:',
+  'Supporting line:'
+];
+
 export type BatchOneBlock =
   | { type: 'heading'; text: string; level: 2 | 3 }
   | { type: 'copy'; text: string }
-  | { type: 'choice'; text: string; href: string }
+  | { type: 'choice'; text: string; href: string; cta: string; level?: 3 }
   | { type: 'cta'; label: string; href: string; secondary: boolean };
 
 function pageSource(page: BatchOnePage) {
@@ -283,19 +299,31 @@ export function approvedPageBlocks(page: BatchOnePage): BatchOneBlock[] {
   const h1Index = lines.indexOf(`H1 - ${page.h1}`);
   if (h1Index < 0) throw new Error(`Approved H1 missing for ${page.path}`);
 
-  return lines.slice(h1Index + 1).flatMap((line): BatchOneBlock[] => {
+  const blocks = lines.slice(h1Index + 1).flatMap((line): BatchOneBlock[] => {
+    if (page.controlledProofLines?.includes(line)) return [];
     if (controlledPrefixes.some((prefix) => line.startsWith(prefix))) return [];
     if (line.startsWith('STATUS:')) return [];
-    if (page.hiddenLines?.includes(line)) return [];
     if (['Hero', 'Start with what you need to achieve', 'Service selector'].includes(line)) return [];
 
+    const presentationalPrefix = presentationalPrefixes.find((prefix) => line.startsWith(prefix));
+    if (presentationalPrefix) {
+      return [{ type: 'copy', text: line.slice(presentationalPrefix.length).trim() }];
+    }
+
     const heading = line.startsWith('H2 - ') ? line.slice(5) : line;
+    const choice = page.selectorChoices?.[line];
+    if (choice) {
+      return [{
+        type: 'choice',
+        text: line,
+        href: choice.href,
+        cta: choice.cta,
+        level: page.h3Headings.includes(line) ? 3 : undefined
+      }];
+    }
     if (page.sectionHeadings.includes(heading)) {
       return [{ type: 'heading', text: heading, level: page.h3Headings.includes(heading) ? 3 : 2 }];
     }
-
-    const choiceHref = page.selectorChoices?.[line];
-    if (choiceHref) return [{ type: 'choice', text: line, href: choiceHref }];
 
     const ctaMatch = line.match(/^(Primary CTA|Secondary CTA|CTA): (.+)$/);
     if (ctaMatch) {
@@ -311,6 +339,16 @@ export function approvedPageBlocks(page: BatchOnePage): BatchOneBlock[] {
 
     return [{ type: 'copy', text: line }];
   });
+
+  if (page.selectorChoices) {
+    const expectedChoices = Object.keys(page.selectorChoices).length;
+    const renderedChoices = blocks.filter((block) => block.type === 'choice').length;
+    if (renderedChoices !== expectedChoices) {
+      throw new Error(`Expected ${expectedChoices} selector choices on ${page.path}, found ${renderedChoices}`);
+    }
+  }
+
+  return blocks;
 }
 
 export function getBatchOnePage(slug: string) {

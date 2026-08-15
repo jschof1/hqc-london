@@ -16,6 +16,7 @@ const selectorId = page.slug === 'home-cleaning-london'
   : page.slug === 'home'
     ? 'find-my-service'
     : undefined;
+const selectorResultId = `${page.slug}-selector-result`;
 ---
 
 <main class="bg-porcelain pt-20">
@@ -49,10 +50,51 @@ const selectorId = page.slug === 'home-cleaning-london'
           return <p class="mt-4 max-w-4xl text-lg leading-8 text-slate">{block.text}</p>;
         }
         if (block.type === 'choice') {
-          return <a class="mt-4 flex min-h-14 max-w-4xl items-center justify-between rounded-xl border border-midnight/10 bg-white px-5 py-4 font-semibold text-midnight no-underline transition hover:border-copper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" href={block.href}>{block.text}<span aria-hidden="true" class="text-copper">→</span></a>;
+          return (
+            <div data-selector-option class="mt-4 max-w-4xl">
+              {block.level === 3 ? (
+                <h3 class="font-serif text-3xl font-medium leading-tight text-midnight md:text-4xl">
+                  <button type="button" class="selector-choice flex min-h-14 w-full items-center justify-between rounded-xl border border-midnight/10 bg-white px-5 py-4 text-left transition hover:border-copper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-href={block.href} data-cta={block.cta} aria-pressed="false" aria-controls={selectorResultId}>
+                    <span>{block.text}</span><span aria-hidden="true" class="ml-4 text-copper">→</span>
+                  </button>
+                </h3>
+              ) : (
+                <button type="button" class="selector-choice flex min-h-14 w-full items-center justify-between rounded-xl border border-midnight/10 bg-white px-5 py-4 text-left font-semibold text-midnight transition hover:border-copper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper" data-href={block.href} data-cta={block.cta} aria-pressed="false" aria-controls={selectorResultId}>
+                  <span>{block.text}</span><span aria-hidden="true" class="ml-4 text-copper">→</span>
+                </button>
+              )}
+            </div>
+          );
         }
         return <a class:list={['button mt-6 mr-3', block.secondary ? 'border border-midnight/20 text-midnight' : 'button-dark']} href={block.href}>{block.label}</a>;
       })}
+      {page.selectorChoices && (
+        <div id={selectorResultId} class="selector-result mt-5 hidden max-w-4xl rounded-xl border border-copper/35 bg-white p-5 shadow-lg" aria-live="polite">
+          <p class="selector-result-label font-semibold text-midnight"></p>
+          <a class="selector-result-link button button-dark mt-4" href={page.primaryHref}></a>
+        </div>
+      )}
     </div>
   </div>
 </main>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.selector-choice').forEach((button) => {
+    button.addEventListener('click', () => {
+      const controls = button.getAttribute('aria-controls');
+      const result = controls ? document.getElementById(controls) : null;
+      const label = result?.querySelector<HTMLElement>('.selector-result-label');
+      const link = result?.querySelector<HTMLAnchorElement>('.selector-result-link');
+      if (!result || !label || !link || !button.dataset.href || !button.dataset.cta) return;
+
+      document.querySelectorAll<HTMLButtonElement>(`.selector-choice[aria-controls="${controls}"]`).forEach((choice) => {
+        choice.setAttribute('aria-pressed', String(choice === button));
+      });
+      label.textContent = button.textContent?.replace('→', '').trim() ?? '';
+      link.textContent = button.dataset.cta;
+      link.href = button.dataset.href;
+      button.closest('[data-selector-option]')?.after(result);
+      result.classList.remove('hidden');
+    });
+  });
+</script>
