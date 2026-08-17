@@ -84,7 +84,10 @@ export const onRequest = defineMiddleware(async ({ request }, next) => {
   const lowerPath = incomingUrl.pathname.toLowerCase();
   const legacyTarget = legacyRedirects.get(stripTrailingSlash(lowerPath));
   const localRequest = ['localhost', '127.0.0.1', '::1'].includes(incomingUrl.hostname);
-  const canonicalUrl = new URL(legacyTarget ?? incomingUrl.pathname, localRequest ? incomingUrl.origin : CANONICAL_ORIGIN);
+  const previewRequest = incomingUrl.hostname.endsWith('.hqc-london.pages.dev')
+    && incomingUrl.hostname !== 'hqc-london.pages.dev';
+  const requestOrigin = localRequest || previewRequest ? incomingUrl.origin : CANONICAL_ORIGIN;
+  const canonicalUrl = new URL(legacyTarget ?? incomingUrl.pathname, requestOrigin);
 
   if (!legacyTarget && shouldNormalizePath(incomingUrl.pathname)) {
     canonicalUrl.pathname = lowerPath.endsWith('/') ? lowerPath : `${lowerPath}/`;

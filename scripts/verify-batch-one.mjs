@@ -12,6 +12,7 @@ const component = await read('src/components/BatchOnePage.astro');
 const document = await read('src/components/BatchOneDocument.astro');
 const layout = await read('src/layouts/Layout.astro');
 const dynamicPage = await read('src/pages/[slug].astro');
+const middleware = await read('src/middleware.ts');
 const approvedSource = await read('docs/HQC_Website_Copywriting_Batch_1_Pedro_Approved_Draft.txt');
 
 const pages = [
@@ -73,6 +74,12 @@ for (const image of [
 }
 expect(!data.includes('api.web3forms.com'), 'Batch 1 must not introduce a provider route');
 expect(component.includes('href={block.href}'), 'Approved CTA and internal routes must render without rewriting');
+expect(
+  middleware.includes("incomingUrl.hostname.endsWith('.hqc-london.pages.dev')")
+    && middleware.includes("incomingUrl.hostname !== 'hqc-london.pages.dev'")
+    && middleware.includes('localRequest || previewRequest ? incomingUrl.origin : CANONICAL_ORIGIN'),
+  'Branch and deployment Pages URLs must stay reviewable while the root Pages host remains canonicalized'
+);
 
 if (failures.length) {
   console.error(`Batch 1 verification failed (${failures.length}):`);
