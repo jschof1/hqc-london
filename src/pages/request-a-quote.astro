@@ -45,7 +45,7 @@ const routeCards = [
         <p class="eq-hero-lead">You do not need to select the perfect service before contacting HQC. Start with the property or site, its current condition and what needs to happen next.</p>
       </div>
       <figure class="eq-hero-media">
-        <img src={heroPhoto.src} alt={illustrativeAlt(heroPhoto.src, "")} width="1200" height="900" fetchpriority="high" loading="eager" decoding="async" />{isIllustrativeImage(heroPhoto.src) && <span class="image-disclosure">Illustrative</span>}
+        <img src={heroPhoto.src} alt={illustrativeAlt(heroPhoto.src, "")} width="1200" height="900" fetchpriority="high" loading="eager" decoding="async" />
       </figure>
     </section>
 
@@ -151,7 +151,7 @@ const routeCards = [
             {routeCards.map((card) => (
               <article class="hm-card hm-card-dark">
                 <span class="hm-card-media block overflow-hidden">
-                  <img src={card.image.src} srcset={card.image.srcset} sizes="(min-width: 1280px) 330px, (min-width: 768px) 50vw, 100vw" alt={illustrativeAlt(card.image.src, card.image.alt)} loading="lazy" decoding="async" width="800" height="450" />{isIllustrativeImage(card.image.src) && <span class="image-disclosure">Illustrative</span>}
+                  <img src={card.image.src} srcset={card.image.srcset} sizes="(min-width: 1280px) 330px, (min-width: 768px) 50vw, 100vw" alt={illustrativeAlt(card.image.src, card.image.alt)} loading="lazy" decoding="async" width="800" height="450" />
                 </span>
                 <div class="hm-card-body">
                   <h3 class="eq-card-title">{card.title}</h3>
@@ -175,7 +175,7 @@ const routeCards = [
           <p class="mt-6 text-lg leading-8 text-slate" data-reveal>Not every enquiry needs every field.</p>
         </div>
         <figure class="hm-split-media" data-reveal="clip" style="--hm-cover: var(--color-porcelain)">
-          <img src={informationPhoto.src} alt={illustrativeAlt(informationPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />{isIllustrativeImage(informationPhoto.src) && <span class="image-disclosure">Illustrative</span>}
+          <img src={informationPhoto.src} alt={illustrativeAlt(informationPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />
         </figure>
       </section>
 
@@ -192,7 +192,7 @@ const routeCards = [
       {/* Booking and accuracy: full-bleed photograph with one white panel holding both notes. */}
       <div class="hm-stage">
         <div class="hm-stage-media hm-parallax">
-          <img src={accuracyPhoto.src} alt={illustrativeAlt(accuracyPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />{isIllustrativeImage(accuracyPhoto.src) && <span class="image-disclosure">Illustrative</span>}
+          <img src={accuracyPhoto.src} alt={illustrativeAlt(accuracyPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />
         </div>
         <div class="hm-stage-panel" data-reveal="right">
           <section aria-labelledby="quote-not-booking-title">

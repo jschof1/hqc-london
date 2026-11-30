@@ -14,7 +14,8 @@ export function isIllustrativeImage(src = ''): boolean {
 export function illustrativeAlt(src: string, alt: string): string {
   if (!isIllustrativeImage(src)) return alt;
   const description = alt || Object.values(cardLibrary).find((image) => image.src === src)?.alt || 'Image.';
-  return description.startsWith('Illustrative:') ? description : `Illustrative: ${description}`;
+  // Jack, 30 Nov 2026: never show the word "Illustrative", including in alt text.
+  return description.replace(/^Illustrative:\s*/, '');
 }
 
 const nov10 = (id: string, alt: string): CardImage => ({ src: `/images/phase8-nov10/${id}.webp`, alt });

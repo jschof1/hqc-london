@@ -156,10 +156,10 @@ test('disclosure follows explicit provenance and never relabels a genuine founde
   const { isIllustrativeImage, illustrativeAlt } = await moduleAt('src/data/card-imagery.ts');
   for (const src of ['/images/phase8-nov10/r-routine-visit.webp', '/images/generated/hqc-home-hero.webp', '/images/phase8-nov6/complex-a-800.webp']) {
     assert.equal(isIllustrativeImage(src), true);
-    assert.match(illustrativeAlt(src, 'A room.'), /^Illustrative: A room\./);
+    assert.equal(illustrativeAlt(src, 'A room.'), 'A room.');
   }
   for (const src of ['/images/pedro-on-site-original.png', '/images/phase8-nov6/old-living-room-800.webp', '/images/luxury-home/richmond-living-room.png']) assert.equal(isIllustrativeImage(src), false);
-  assert.match(illustrativeAlt('/images/phase8-nov10/r-routine-visit.webp', ''), /Illustrative: Cleaner in a teal uniform vacuuming/);
+  assert.match(illustrativeAlt('/images/phase8-nov10/r-routine-visit.webp', ''), /^Cleaner in a teal uniform vacuuming/);
   assert.equal(createHash('sha256').update(fs.readFileSync('public/images/pedro-on-site-original.png')).digest('hex'), '5b5fe29232e15b7356df4a33e6ea6f9fca9950260ef65a625da7c595fa78bd71');
   const home = read('src/pages/index.astro');
   assert.ok(home.includes('alt="Pedro Ndombasi, founder of High Quality Clean, on site with a team member."'));
@@ -206,7 +206,7 @@ test('Complex has its own illustrative hero and keeps its existing related-route
   const slug = 'complex-property-cleaning-london';
   const complex = getPageVisual(slug);
   assert.equal(complex.hero, cardLibrary['r-bathroom-shine'].src);
-  assert.match(illustrativeAlt(complex.hero, complex.heroAlt), /^Illustrative: Gloved hands polishing a chrome basin tap in a marble bathroom\.$/);
+  assert.match(illustrativeAlt(complex.hero, complex.heroAlt), /^Gloved hands polishing a chrome basin tap in a marble bathroom\.$/);
   assert.equal(getPageVisual('move-in-void-property-cleaning-london').hero, '/images/luxury-home/mayfair-home-hallway.png');
   const source = read('src/components/OutcomePage.astro');
   const selection = source.slice(source.indexOf('const relatedImages:'), source.indexOf('const enquiryType ='));
@@ -354,5 +354,13 @@ test('changed Astro sources compile without a site build; this does not claim br
     const result = await transformAstro(read(file), { filename: file });
     assert.deepEqual(result.diagnostics.filter((d) => d.severity === 1), [], file);
     await transform(result.code, { loader: 'ts', sourcefile: file });
+  }
+});
+
+test('no page shows an Illustrative label (Jack, 30 November 2026)', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const walk = (dir) => readdirSync(dir).flatMap((name) => { const p = `${dir}/${name}`; return statSync(p).isDirectory() ? walk(p) : [p]; });
+  for (const file of walk('src').filter((p) => p.endsWith('.astro'))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), />\s*Illustrative\s*</, file);
   }
 });
