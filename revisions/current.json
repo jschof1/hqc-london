@@ -1,30 +1,26 @@
 {
   "schemaVersion": 1,
-  "baseline": "a9c4956be8eafed6e1e5e8fd4ee9ea9fc6c33570",
-  "request": "Use suitable real communal photos supplied by Pedro after his 25 November email and Jack’s 27 November follow-up. Private sources hqc-review-2026-11-27/1a213ea2b8b6c759.txt and hqc-review-2026-11-27/whatsapp-photos.",
+  "baseline": "25841fc3576c814af91a761d2202b668071dc279",
+  "request": "Jack, 30 November 2026: before go-live, replace the soft communal seating ('chair') gallery photo Pedro flagged on 29 November with something better in the meantime, and remove the 'draft' wording still showing on the Terms and Conditions page. Private sources: Pedro WhatsApp 29 November 2026 (personal bridge) and hqc-review-2026-11-27/1a213ea2b8b6c759.txt.",
   "requirements": [
     {
-      "id": "P27_HERO",
-      "text": "Replace only the Communal Area Cleaning hero with the strongest real supplied photo. Use anonymous descriptive alt and omit the illustrative label."
+      "id": "N30_GALLERY",
+      "text": "On the Communal Area Cleaning page only, replace the low-resolution seating (404px) and terrace (290px) gallery photos with sharp existing communal images until Pedro sends the client's originals. Keep the lounge hero, keep generated images marked Illustrative, and do not repeat an image already shown on that page."
     },
     {
-      "id": "P27_GALLERY",
-      "text": "Add other suitable real communal photos to that page’s existing gallery when privacy-safe and visually useful."
+      "id": "N30_LEGAL",
+      "text": "Remove the 'Staging draft' notice from the Terms and Conditions and Privacy Policy pages, since Pedro has approved the legal content, without changing any legal wording."
     },
     {
-      "id": "P27_PRIVACY",
-      "text": "Strip metadata and remove identifiable details, including any people, building and location names, door numbers, post-box names, key safes, entry panels and CCTV."
-    },
-    {
-      "id": "P27_REVIEW",
-      "text": "Retain the 27 November booking candidate and production hold, then record the new protected visual comparison and immutable preview."
+      "id": "N30_REVIEW",
+      "text": "Retain all earlier accepted revisions and the Phase 8 production hold, then record the new protected visual comparison and immutable preview."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "P27_REVIEW"
+        "N30_REVIEW"
       ],
       "allowDelete": false,
       "reason": "Planning-only freeze."
@@ -32,71 +28,68 @@
     {
       "path": "src/data/page-visuals.ts",
       "requirements": [
-        "P27_HERO",
-        "P27_GALLERY"
+        "N30_GALLERY"
       ],
       "allowDelete": false,
-      "reason": "Assign anonymous communal assets and preserve the existing related-route thumbnail."
-    },
-    {
-      "path": "src/components/OutcomePage.astro",
-      "requirements": [
-        "P27_HERO"
-      ],
-      "allowDelete": false,
-      "reason": "Allow a preserved related thumbnail for the changed hero without affecting other selection."
-    },
-    {
-      "path": "public/images/hqc-communal/communal-lounge.webp",
-      "requirements": [
-        "P27_HERO",
-        "P27_PRIVACY"
-      ],
-      "allowDelete": false,
-      "reason": "Anonymised wide lounge hero."
+      "reason": "Swap the two soft communal gallery entries."
     },
     {
       "path": "public/images/hqc-communal/communal-seating.webp",
       "requirements": [
-        "P27_GALLERY",
-        "P27_PRIVACY"
+        "N30_GALLERY"
       ],
-      "allowDelete": false,
-      "reason": "Optional safe supporting photograph of shared seating."
+      "allowDelete": true,
+      "reason": "Remove the unused soft file only if no longer referenced."
     },
     {
       "path": "public/images/hqc-communal/communal-terrace.webp",
       "requirements": [
-        "P27_GALLERY",
-        "P27_PRIVACY"
+        "N30_GALLERY"
       ],
-      "allowDelete": false,
-      "reason": "Optional safe supporting photograph of terrace furniture."
+      "allowDelete": true,
+      "reason": "Remove the unused soft file only if no longer referenced."
     },
     {
-      "path": "phase8/REVIEW_COMMUNAL_PHOTOS_2026-11-27.md",
+      "path": "src/components/ControlledLegalPage.astro",
       "requirements": [
-        "P27_REVIEW"
+        "N30_LEGAL"
       ],
       "allowDelete": false,
-      "reason": "Record verified photo scope and launch hold."
+      "reason": "Remove the staging notice line only."
+    },
+    {
+      "path": "scripts/verify-terms-2026-11.test.mjs",
+      "requirements": [
+        "N30_LEGAL"
+      ],
+      "allowDelete": false,
+      "reason": "Assert the notice is absent instead of preview-only."
+    },
+    {
+      "path": "phase8/REVIEW_GOLIVE_FIXES_2026-11-30.md",
+      "requirements": [
+        "N30_REVIEW"
+      ],
+      "allowDelete": false,
+      "reason": "Record verification and remaining launch gates."
     },
     {
       "path": "revisions/versions.json",
       "requirements": [
-        "P27_REVIEW"
+        "N30_REVIEW"
       ],
       "allowDelete": false,
       "reason": "Append the hosted version and manifest reference."
     }
   ],
   "preserve": [
-    "Existing homepage tile, related-route thumbnails, gallery images, illustrative marking for generated assets, copy, links and booking/form behaviour.",
+    "Communal lounge hero, homepage tile, related-route thumbnails, all other gallery images, illustrative marking, copy, links and booking/form behaviour.",
+    "All legal wording, the Terms PDF and dates.",
     "Earlier accepted revisions and the Phase 8 production release hold."
   ],
   "verification": [
-    "Audit all output images at full resolution, verify metadata removal and no identifiable details.",
-    "Scope check, guarded Astro build and existing tests. Check desktop and mobile in Ego Browser, confirm homepage and related-route thumbnails.",
+    "Scope check, guarded Astro build and existing tests including verify-terms-2026-11.",
+    "Check the communal and terms pages on desktop and mobile in Ego Browser.",
     "Append a dated protected comparison and run the full revision guard."
   ]
 }
