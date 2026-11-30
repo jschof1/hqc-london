@@ -7121,6 +7121,17 @@
         "path": "tools/photo-review/public/versions/manifest.json"
       },
       "captureDate": "2026-11-27"
+    },
+    {
+      "id": "nov30-hqc-golive-fixes",
+      "commit": "9f7c72c5658c0db1418fdd32ac42b8f19a994d6b",
+      "immutableDeploymentUrl": "https://844e39ac.hqc-london.pages.dev",
+      "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=nov27-hqc-communal-photos-v2&after=nov30-hqc-golive-fixes&page=communal#compare",
+      "captureManifest": {
+        "commit": "8d06caea12aff60dab75e6a29b298d311e37da93",
+        "path": "tools/photo-review/public/versions/manifest.json"
+      },
+      "captureDate": "2026-11-30"
     }
   ]
 }
