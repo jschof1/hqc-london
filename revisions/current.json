@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "baseline": "2a0ba2dd2549c16edaee8d50ac9a834899c7f40d",
-  "request": "Append the 30 November go-live fixes preview (communal gallery swap, legal draft notice removed) to the protected version review.",
+  "baseline": "8d06caea12aff60dab75e6a29b298d311e37da93",
+  "request": "Append the 30 November go-live fixes v2 preview (no Illustrative labels anywhere) to the protected version review.",
   "requirements": [
     {
-      "id": "N30_ROOM",
-      "text": "Append version nov30-hqc-golive-fixes with dated desktop and mobile captures for the Communal and Terms pages, preserving all earlier versions, comments and photo selections."
+      "id": "N30_ROOM_V2",
+      "text": "Append version nov30-hqc-golive-fixes-v2 with dated desktop and mobile captures for the Home and Communal pages, preserving all earlier versions, comments and photo selections."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Planning-only freeze."
@@ -20,47 +20,47 @@
     {
       "path": "tools/photo-review/public/versions/manifest.json",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261130-golive-fixes.json",
+      "path": "tools/photo-review/evidence/version-captures-20261130-golive-fixes-v2.json",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-communal-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-home-desktop.jpg",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-communal-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-home-mobile.jpg",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-terms-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-communal-desktop.jpg",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-terms-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-communal-mobile.jpg",
       "requirements": [
-        "N30_ROOM"
+        "N30_ROOM_V2"
       ],
       "allowDelete": false,
       "reason": "Version capture evidence."
