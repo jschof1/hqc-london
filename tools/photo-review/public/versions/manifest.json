@@ -10054,6 +10054,85 @@
           }
         }
       }
+    },
+    {
+      "id": "nov30-hqc-golive-fixes-v2",
+      "label": "30 Nov: go-live fixes, no Illustrative labels (preview)",
+      "date": "2026-11-30",
+      "captureDate": "2026-11-30",
+      "commit": "ea6e65489f9661837f1af6a77816dc8cfe78c2e7",
+      "deploymentUrl": "https://cd69247e.hqc-london.pages.dev",
+      "immutableDeploymentUrl": "https://cd69247e.hqc-london.pages.dev",
+      "kind": "review candidate",
+      "summary": "Go-live fixes, and the word Illustrative removed from every image and alt text.",
+      "changes": [
+        "The small seating and terrace photos in the Communal gallery are replaced by a sharp stair-cleaning image until the client sends the original files.",
+        "The \"Staging draft\" notice is removed from the Terms and Conditions and Privacy Policy pages. The legal wording is unchanged.",
+        "Every \"Illustrative\" image label is removed site-wide, and alt text no longer starts with \"Illustrative:\"."
+      ],
+      "outstanding": [
+        "Swap in the client's original communal and stairwell photos when Pedro sends them.",
+        "Production release remains on hold for the GoHighLevel fixes and the controlled test enquiry."
+      ],
+      "provenance": "Dated desktop and mobile captures from the immutable review preview.",
+      "pages": {
+        "home": {
+          "desktop": {
+            "src": "/versions/captures/nov30-hqc-golive-fixes-v2-home-desktop.jpg",
+            "sourceUrl": "https://cd69247e.hqc-london.pages.dev/",
+            "width": 1440,
+            "height": 14417,
+            "sha256": "29265bf9598964cf57d70a836e3b3e0f2e0b43e4782fe6dacb7c2c60effeefc6",
+            "capturedAt": "2026-11-30T10:15:04.246Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/nov30-hqc-golive-fixes-v2-home-mobile.jpg",
+            "sourceUrl": "https://cd69247e.hqc-london.pages.dev/",
+            "width": 390,
+            "height": 24229,
+            "sha256": "b5c9281e49981336ea989bbde88d5ab076c7c5e18ec1eda91a5451ebf749e4c0",
+            "capturedAt": "2026-11-30T10:15:14.157Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          }
+        },
+        "communal": {
+          "desktop": {
+            "src": "/versions/captures/nov30-hqc-golive-fixes-v2-communal-desktop.jpg",
+            "sourceUrl": "https://cd69247e.hqc-london.pages.dev/communal-area-cleaning-london/",
+            "width": 1440,
+            "height": 11296,
+            "sha256": "8ade4c6d1bc8a598ae4e0d6b832809159001a38dbcad5c76586a6c658918a337",
+            "capturedAt": "2026-11-30T10:15:23.497Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/nov30-hqc-golive-fixes-v2-communal-mobile.jpg",
+            "sourceUrl": "https://cd69247e.hqc-london.pages.dev/communal-area-cleaning-london/",
+            "width": 390,
+            "height": 16540,
+            "sha256": "ead6425966629d06b62b98871f997b437f7a42bf687f5116a7ed8266de476eb8",
+            "capturedAt": "2026-11-30T10:15:31.259Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          }
+        }
+      }
     }
   ],
   "pages": [
