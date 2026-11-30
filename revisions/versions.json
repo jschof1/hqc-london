@@ -7132,6 +7132,17 @@
         "path": "tools/photo-review/public/versions/manifest.json"
       },
       "captureDate": "2026-11-30"
+    },
+    {
+      "id": "nov30-hqc-golive-fixes-v2",
+      "commit": "ea6e65489f9661837f1af6a77816dc8cfe78c2e7",
+      "immutableDeploymentUrl": "https://cd69247e.hqc-london.pages.dev",
+      "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=nov30-hqc-golive-fixes&after=nov30-hqc-golive-fixes-v2&page=home#compare",
+      "captureManifest": {
+        "commit": "f331aeabf6ca90a605249327639ef194eee759c6",
+        "path": "tools/photo-review/public/versions/manifest.json"
+      },
+      "captureDate": "2026-11-30"
     }
   ]
 }
