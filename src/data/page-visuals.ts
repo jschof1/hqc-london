@@ -83,8 +83,9 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     },
     gallery: [
       ...propertyGallery,
-      { src: '/images/hqc-communal/communal-seating.webp', alt: 'Upholstered seating and a side table in a shared lounge.' },
-      { src: '/images/hqc-communal/communal-terrace.webp', alt: 'Table and chairs on a shared terrace beside a planter.' }
+      // 30 Nov: the supplied seating (404px) and terrace (290px) photos were too soft. This sharp
+      // illustrative stair image stands in until Pedro sends the client's originals and stairwell shots.
+      { src: '/images/phase8-nov6/complex-a-1600.webp', alt: 'Cleaner in a teal uniform wiping a communal stair handrail.' }
     ],
     outcomes: ['Presentable shared entrances', 'Reliable recurring attendance', 'Issues reported to the managing team'],
     scope: ['Entrances, stairs and landings', 'Lifts, touchpoints and shared facilities', 'Bin stores and agreed external areas']

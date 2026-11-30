@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import vm from 'node:vm';
 
 const BASELINE = '4751e5b';
 const REQUEST_BASELINE = 'c4c601d';
@@ -43,20 +42,9 @@ test('Privacy Policy changes only the requested date and WhatsApp supplier categ
   assert.deepEqual(legal.privacy, expected);
 });
 
-test('the legal staging notice appears only on preview builds or hosts', () => {
+test('the legal pages carry no staging draft notice', () => {
   const layout = read('src/components/ControlledLegalPage.astro');
-  assert.match(layout, /\{isPreview && <p[^>]*>Staging draft:/);
-  const flag = layout.split('\n').find((line) => line.startsWith('const isPreview = '));
-  for (const [hostname, branch, expected] of [
-    ['highqualityclean.co.uk', 'main', false],
-    ['www.highqualityclean.co.uk', 'main', false],
-    ['c356b857.hqc-london.pages.dev', 'main', true],
-    ['highqualityclean.co.uk', 'codex/hqc-final-preview-2026-11-25', true],
-  ]) {
-    assert.equal(vm.runInNewContext(`${flag}\nisPreview`, {
-      Astro: { url: { hostname } }, process: { env: { CF_PAGES: '1', CF_PAGES_BRANCH: branch } },
-    }), expected, `${hostname} (${branch})`);
-  }
+  assert.doesNotMatch(layout, /Staging draft|isPreview/);
 });
 
 test('numbered sections are sequential, followed only by the commercial schedule', () => {
