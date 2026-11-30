@@ -1,0 +1,75 @@
+{
+  "versionId": "nov30-hqc-golive-fixes",
+  "sourceCommit": "9f7c72c5658c0db1418fdd32ac42b8f19a994d6b",
+  "immutableDeploymentUrl": "https://844e39ac.hqc-london.pages.dev",
+  "captureDate": "2026-11-30",
+  "pageCount": 2,
+  "captureCount": 4,
+  "releaseStatus": "Non-production review",
+  "records": [
+    {
+      "versionId": "nov30-hqc-golive-fixes",
+      "pageId": "communal",
+      "view": "desktop",
+      "src": "/versions/captures/nov30-hqc-golive-fixes-communal-desktop.jpg",
+      "sourceUrl": "https://844e39ac.hqc-london.pages.dev/communal-area-cleaning-london/",
+      "width": 1440,
+      "height": 11296,
+      "sha256": "15ef7a9d8fdfdd6d0bfce12591b80c77f3ba89692154c85b61a8865e8774e1f9",
+      "capturedAt": "2026-11-30T09:56:05.678Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "method": "Ego Browser tiled page capture, optional cookies rejected"
+    },
+    {
+      "versionId": "nov30-hqc-golive-fixes",
+      "pageId": "communal",
+      "view": "mobile",
+      "src": "/versions/captures/nov30-hqc-golive-fixes-communal-mobile.jpg",
+      "sourceUrl": "https://844e39ac.hqc-london.pages.dev/communal-area-cleaning-london/",
+      "width": 390,
+      "height": 16540,
+      "sha256": "94a0c642000d842aa2d1f6a2e6d500da6fa917d632c1aa5882b7dcec3b68bb52",
+      "capturedAt": "2026-11-30T09:56:09.732Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "method": "Ego Browser tiled page capture, optional cookies rejected"
+    },
+    {
+      "versionId": "nov30-hqc-golive-fixes",
+      "pageId": "terms",
+      "view": "desktop",
+      "src": "/versions/captures/nov30-hqc-golive-fixes-terms-desktop.jpg",
+      "sourceUrl": "https://844e39ac.hqc-london.pages.dev/terms-and-conditions/",
+      "width": 1440,
+      "height": 18809,
+      "sha256": "e7a494c9d9aba12909f103676bd784e69b756f83aaa25e4b74df87ec6b89dff5",
+      "capturedAt": "2026-11-30T09:56:14.568Z",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "method": "Ego Browser tiled page capture, optional cookies rejected"
+    },
+    {
+      "versionId": "nov30-hqc-golive-fixes",
+      "pageId": "terms",
+      "view": "mobile",
+      "src": "/versions/captures/nov30-hqc-golive-fixes-terms-mobile.jpg",
+      "sourceUrl": "https://844e39ac.hqc-london.pages.dev/terms-and-conditions/",
+      "width": 390,
+      "height": 29246,
+      "sha256": "8c6fe05ae411d7563c42c86cc10e0edfb2022880318a32d44326b93b5453a7a3",
+      "capturedAt": "2026-11-30T09:56:21.471Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "method": "Ego Browser tiled page capture, optional cookies rejected"
+    }
+  ]
+}
