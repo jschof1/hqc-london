@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "baseline": "25841fc3576c814af91a761d2202b668071dc279",
-  "request": "Jack, 30 November 2026: before go-live, replace the soft communal seating ('chair') gallery photo Pedro flagged on 29 November with something better in the meantime, and remove the 'draft' wording still showing on the Terms and Conditions page. Private sources: Pedro WhatsApp 29 November 2026 (personal bridge) and hqc-review-2026-11-27/1a213ea2b8b6c759.txt.",
+  "baseline": "2131460e539b29b7232a066cb5f5b60b849557a5",
+  "request": "Jack, 30 November 2026: before go-live, replace the soft communal seating ('chair') gallery photo Pedro flagged on 29 November with something better in the meantime, and remove the 'draft' wording still showing on the Terms and Conditions page. Private sources: Pedro WhatsApp 29 November 2026 (personal bridge) and hqc-review-2026-11-27/1a213ea2b8b6c759.txt. Amended 30 November 2026 (Jack, this thread): 'Anywhere it says illustrative on an image or anything, please remove that. It shouldn't say illustrative ever.'",
   "requirements": [
     {
       "id": "N30_GALLERY",
@@ -14,12 +14,17 @@
     {
       "id": "N30_REVIEW",
       "text": "Retain all earlier accepted revisions and the Phase 8 production hold, then record the new protected visual comparison and immutable preview."
+    },
+    {
+      "id": "N30_NO_ILLUSTRATIVE",
+      "text": "Remove every visible 'Illustrative' image label and the 'Illustrative:' alt-text prefix across the live site. Keep the underlying descriptive alt text, image choices and the internal provenance flag (which still decides the 'HQC work' gallery heading)."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
+        "N30_NO_ILLUSTRATIVE",
         "N30_REVIEW"
       ],
       "allowDelete": false,
@@ -68,6 +73,7 @@
     {
       "path": "phase8/REVIEW_GOLIVE_FIXES_2026-11-30.md",
       "requirements": [
+        "N30_NO_ILLUSTRATIVE",
         "N30_REVIEW"
       ],
       "allowDelete": false,
@@ -76,10 +82,107 @@
     {
       "path": "revisions/versions.json",
       "requirements": [
+        "N30_NO_ILLUSTRATIVE",
         "N30_REVIEW"
       ],
       "allowDelete": false,
       "reason": "Append the hosted version and manifest reference."
+    },
+    {
+      "path": "src/data/card-imagery.ts",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/components/OutcomePage.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/components/ServiceSelector.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/404.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/book-essential-clean.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/cleaning-faqs.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/contact.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/index.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/locations/london/[area].astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/locations/surrey/[area].astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "src/pages/request-a-quote.astro",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Remove Illustrative labels or alt prefix only."
+    },
+    {
+      "path": "scripts/verify-pedro-audit-corrections.test.mjs",
+      "requirements": [
+        "N30_NO_ILLUSTRATIVE"
+      ],
+      "allowDelete": false,
+      "reason": "Assert no Illustrative label or prefix remains."
     }
   ],
   "preserve": [
@@ -90,6 +193,7 @@
   "verification": [
     "Scope check, guarded Astro build and existing tests including verify-terms-2026-11.",
     "Check the communal and terms pages on desktop and mobile in Ego Browser.",
-    "Append a dated protected comparison and run the full revision guard."
+    "Append a dated protected comparison and run the full revision guard.",
+    "Built HTML of every page contains no 'Illustrative' text, label or alt prefix."
   ]
 }
