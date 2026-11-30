@@ -1,59 +1,75 @@
 {
   "schemaVersion": 1,
-  "baseline": "db5f4eb0e3738bab76776c364a64f468a394921d",
-  "request": "Append the reviewed communal hero with two discreet fitting redactions requested by the independent privacy review.",
+  "baseline": "2a0ba2dd2549c16edaee8d50ac9a834899c7f40d",
+  "request": "Append the 30 November go-live fixes preview (communal gallery swap, legal draft notice removed) to the protected version review.",
   "requirements": [
     {
-      "id": "P27_ROOM_V2",
-      "text": "Append desktop and mobile captures from the privacy-reviewed immutable Pages candidate."
+      "id": "N30_ROOM",
+      "text": "Append version nov30-hqc-golive-fixes with dated desktop and mobile captures for the Communal and Terms pages, preserving all earlier versions, comments and photo selections."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "P27_ROOM_V2"
+        "N30_ROOM"
       ],
       "allowDelete": false,
-      "reason": "Append-only review evidence."
+      "reason": "Planning-only freeze."
     },
     {
       "path": "tools/photo-review/public/versions/manifest.json",
       "requirements": [
-        "P27_ROOM_V2"
+        "N30_ROOM"
       ],
       "allowDelete": false,
-      "reason": "Append-only review evidence."
+      "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261127-communal-photos-v2.json",
+      "path": "tools/photo-review/evidence/version-captures-20261130-golive-fixes.json",
       "requirements": [
-        "P27_ROOM_V2"
+        "N30_ROOM"
       ],
       "allowDelete": false,
-      "reason": "Append-only review evidence."
+      "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov27-hqc-communal-photos-v2-communal-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-communal-desktop.jpg",
       "requirements": [
-        "P27_ROOM_V2"
+        "N30_ROOM"
       ],
       "allowDelete": false,
-      "reason": "Append-only review evidence."
+      "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov27-hqc-communal-photos-v2-communal-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-communal-mobile.jpg",
       "requirements": [
-        "P27_ROOM_V2"
+        "N30_ROOM"
       ],
       "allowDelete": false,
-      "reason": "Append-only review evidence."
+      "reason": "Version capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-terms-desktop.jpg",
+      "requirements": [
+        "N30_ROOM"
+      ],
+      "allowDelete": false,
+      "reason": "Version capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-terms-mobile.jpg",
+      "requirements": [
+        "N30_ROOM"
+      ],
+      "allowDelete": false,
+      "reason": "Version capture evidence."
     }
   ],
   "preserve": [
-    "All existing snapshots, comments, photo selections and Worker configuration."
+    "Earlier versions, captures, comments and photo selections."
   ],
   "verification": [
-    "Verify the version manifest and hosted image hashes."
+    "Room scope check, version-review tests, capture hash check and hosted readback."
   ]
 }
