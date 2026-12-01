@@ -7255,6 +7255,17 @@
         "path": "tools/photo-review/public/versions/manifest.json"
       },
       "captureDate": "2026-12-01"
+    },
+    {
+      "id": "dec01-hqc-chat-indexing-v2",
+      "commit": "2b37aebdfabaece5254b37a29f2bc2091eedc4d9",
+      "immutableDeploymentUrl": "https://733641ec.hqc-london.pages.dev",
+      "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=dec01-hqc-pr19-reconciliation&after=dec01-hqc-chat-indexing-v2&page=home#compare",
+      "captureManifest": {
+        "commit": "73ab0a7e5e6483fd8a74f10798427b9e5aa70721",
+        "path": "tools/photo-review/public/versions/manifest.json"
+      },
+      "captureDate": "2026-12-01"
     }
   ]
 }
