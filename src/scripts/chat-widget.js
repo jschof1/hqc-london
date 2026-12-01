@@ -17,19 +17,28 @@ export function chatStorageKey(key) {
   return key.includes(CHAT_LOCATION_ID) || key.startsWith('lead-connecter-text-widget');
 }
 
+const WITHDRAWN_KEY = 'hqc:chat-withdrawn';
+
 export function startChatWidget({ window, document, location, localStorage, sessionStorage }) {
   if (!PRODUCTION_HOSTS.has(location.hostname)) return null;
   let loaded = false;
+  let tornDown = false;
 
-  // Saved preferences are the source of truth. The in-page copy only ever
-  // narrows them, for example when a new choice could not be saved.
-  const consented = () => {
-    if (window.hqcCookiePreferences?.analytics === false || window.hqcCookiePreferences?.advertising === false) return false;
+  const storedGrant = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || 'null');
       return saved?.version === 1 && saved.analytics === true && saved.advertising === true;
     } catch { return false; }
   };
+  const withdrawnMarker = () => {
+    try { return sessionStorage.getItem(WITHDRAWN_KEY) === '1'; } catch { return false; }
+  };
+  const pageSaysOff = () => window.hqcCookiePreferences?.analytics === false || window.hqcCookiePreferences?.advertising === false;
+  const pageSaysOn = () => window.hqcCookiePreferences?.analytics === true && window.hqcCookiePreferences?.advertising === true;
+
+  // Saved preferences are the source of truth. A withdrawal that could not be
+  // saved is remembered for this tab so a reload cannot revive an old grant.
+  const consented = () => !tornDown && !pageSaysOff() && !withdrawnMarker() && storedGrant();
 
   const clearChatStorage = () => {
     for (const storage of [localStorage, sessionStorage]) {
@@ -41,14 +50,40 @@ export function startChatWidget({ window, document, location, localStorage, sess
     }
   };
 
-  const styleShadow = () => {
-    const root = document.querySelector('chat-widget')?.shadowRoot;
-    if (!root || root.querySelector('style[data-hqc-chat]')) return Boolean(root);
+  // Make the withdrawal survive a reload even when the new choice was not saved.
+  const persistWithdrawal = () => {
+    if (storedGrant()) {
+      try { localStorage.removeItem(PREFERENCE_KEY); } catch { /* Fall through to the tab marker. */ }
+    }
+    try { sessionStorage.setItem(WITHDRAWN_KEY, '1'); } catch { /* Checked below. */ }
+    return !storedGrant() || withdrawnMarker();
+  };
+
+  const styleShadow = (root) => {
+    if (!root || root.querySelector('style[data-hqc-chat]')) return;
     const style = document.createElement('style');
     style.setAttribute('data-hqc-chat', '');
     style.textContent = PHONE_STYLE;
     root.appendChild(style);
-    return true;
+  };
+
+  // The vendor mounts its element and shadow root whenever it is ready, and
+  // may re-render. Watch without a time limit and restyle on every change.
+  const watchWidget = () => {
+    const Observer = window.MutationObserver;
+    const watched = new WeakSet();
+    const attach = () => {
+      const root = document.querySelector('chat-widget')?.shadowRoot;
+      if (!root) return;
+      styleShadow(root);
+      if (Observer && !watched.has(root)) {
+        watched.add(root);
+        new Observer(() => styleShadow(root)).observe(root, { childList: true });
+      }
+    };
+    if (Observer) new Observer(attach).observe(document.body, { childList: true, subtree: true });
+    window.customElements?.whenDefined?.('chat-widget').then(attach, () => {});
+    attach();
   };
 
   const load = () => {
@@ -60,25 +95,46 @@ export function startChatWidget({ window, document, location, localStorage, sess
     script.setAttribute('data-widget-id', CHAT_WIDGET_ID);
     script.setAttribute('data-hqc-chat-loader', '');
     document.body.appendChild(script);
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      if (styleShadow() || ++tries > 120) window.clearInterval(timer);
-    }, 250);
+    watchWidget();
   };
 
-  const apply = () => {
+  const teardownInPlace = () => {
+    tornDown = true;
+    document.querySelector('chat-widget')?.remove?.();
+    document.querySelector('script[data-hqc-chat-loader]')?.remove?.();
+  };
+
+  const apply = (event) => {
+    // A fresh acceptance in this page (saved successfully) lifts an earlier
+    // unsaved withdrawal. Page-load state never does.
+    if (event && pageSaysOn() && storedGrant()) {
+      try { sessionStorage.removeItem(WITHDRAWN_KEY); } catch { /* Stays withdrawn. */ }
+      tornDown = false;
+    }
     if (consented()) {
       if (!loaded) load();
       return;
     }
     clearChatStorage();
-    // A loaded third-party widget cannot be fully unloaded in place.
-    if (loaded) location.reload();
+    // Any withdrawal is made durable, including one whose save failed while an
+    // older grant is still stored.
+    const durable = pageSaysOff() || withdrawnMarker() ? persistWithdrawal() : true;
+    if (!loaded || tornDown) return;
+    // A loaded third-party widget cannot be fully unloaded in place, so reload
+    // once the withdrawal is durable. If it cannot be stored, remove the
+    // widget's elements and keep this page from loading it again.
+    if (durable) location.reload();
+    else teardownInPlace();
   };
 
   window.addEventListener('hqc:cookie-preferences-updated', apply);
   window.addEventListener('storage', (event) => {
-    if (event.key === PREFERENCE_KEY || event.key === null) apply();
+    if (event.key === PREFERENCE_KEY || event.key === null) {
+      if (storedGrant()) {
+        try { sessionStorage.removeItem(WITHDRAWN_KEY); } catch { /* Stays withdrawn. */ }
+      }
+      apply();
+    }
   });
   apply();
   return { isLoaded: () => loaded };
