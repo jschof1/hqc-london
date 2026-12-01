@@ -55,12 +55,8 @@
     box-shadow: 0 0 0 6px white;
   }
 
-  /* The third-party chat welcome card obscures most of a phone viewport. */
-  @media (max-width: 639px) {
-    chat-widget {
-      display: none !important;
-    }
-  }
+  /* Phones keep the chat launcher; its automatic welcome card is hidden in
+     src/scripts/chat-widget.js because it covered most of the screen. */
 }
 
 @layer components {
