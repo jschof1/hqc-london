@@ -1,43 +1,247 @@
 {
   "schemaVersion": 1,
-  "baseline": "3380d3116958ba0cb6aa4c1add7759728f85cab7",
-  "request": "Private source: Pedro and Jack, personal WhatsApp, late 30 November 2026. Agreement relayed by the launch owner on 1 December. Prior candidate: https://cd69247e.hqc-london.pages.dev.",
+  "baseline": "0a683d8cb5ca24b416d68728e144b5f240a51c23",
+  "request": "Private launch-owner reconciliation authority, 1 December 2026. Main input dec5ec0a9d1fb2fc591029c3b50274f46f208760. Accepted candidate reference https://00b11517.hqc-london.pages.dev.",
   "requirements": [
     {
-      "id": "D01_REVIEWS_IMAGERY",
-      "text": "Clarify on /reviews-case-studies/ that some service images may be AI-generated and that published reviews are accounts shared by clients. Keep the lounge hero and retain removal of individual image labels."
+      "id": "I01",
+      "text": "Merge origin/main into PR 19, retain both parents and accepted candidate design, copy, assets, no-send preview, and production hold."
+    },
+    {
+      "id": "I02",
+      "text": "Integrate consent-gated PostHog with isolated preview traffic and one Plausible pipeline, retaining deduplicated clicks, staged analytics, and corresponding privacy disclosure."
+    },
+    {
+      "id": "I03",
+      "text": "Retain verified route membership and dedicated routing, and require explicit positive receipts before success or conversion."
+    },
+    {
+      "id": "I04",
+      "text": "Combine historical evidence by version ID and append integration preview and capture evidence only after verification."
     }
   ],
   "allowedFiles": [
     {
-      "path": "revisions/current.json",
+      "path": ".env.example",
       "requirements": [
-        "D01_REVIEWS_IMAGERY"
+        "I02"
       ],
       "allowDelete": false,
-      "reason": "Freeze scope in a planning-only commit."
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
     },
     {
-      "path": "src/data/phase8-copy.json",
+      "path": ".gitattributes",
       "requirements": [
-        "D01_REVIEWS_IMAGERY"
+        "I04"
       ],
       "allowDelete": false,
-      "reason": "Update the Reviews page statement only."
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": ".gitignore",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "POSTHOG.md",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "docs/plans/hqc-lead-management-2026-10-21.md",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/evidence/hqc-lead-management-2026-10-21.json",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/extracted-text.txt",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/hqc-lead-management-guide-2026-10-21.pdf",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/page-1.png",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/page-2.png",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/validation.json",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "package-lock.json",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "package.json",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "revisions/current.json",
+      "requirements": [
+        "I01"
+      ],
+      "allowDelete": false,
+      "reason": "Freeze the exact integration scope before implementation."
     },
     {
       "path": "revisions/versions.json",
       "requirements": [
-        "D01_REVIEWS_IMAGERY"
+        "I04"
       ],
       "allowDelete": false,
-      "reason": "Append the immutable preview and hosted capture manifest reference."
+      "reason": "Append historical and verified integration evidence without replacing registered captures."
+    },
+    {
+      "path": "scripts/reports/hqc_lead_management_guide_20261021.py",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "scripts/verify-form-routing.mjs",
+      "requirements": [
+        "I03"
+      ],
+      "allowDelete": false,
+      "reason": "Enforce and verify explicit positive receipt before conversion or success."
+    },
+    {
+      "path": "scripts/verify-posthog.test.mjs",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "src/components/PostHog.astro",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "src/layouts/Layout.astro",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "src/pages/discount.astro",
+      "requirements": [
+        "I03"
+      ],
+      "allowDelete": false,
+      "reason": "Enforce and verify explicit positive receipt before conversion or success."
+    },
+    {
+      "path": "src/pages/privacy-policy.astro",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "src/scripts/analytics.js",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "src/scripts/main.js",
+      "requirements": [
+        "I03"
+      ],
+      "allowDelete": false,
+      "reason": "Enforce and verify explicit positive receipt before conversion or success."
+    },
+    {
+      "path": "src/scripts/posthog.ts",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
+    },
+    {
+      "path": "tests/evidence/intake-regression-before-fix.txt",
+      "requirements": [
+        "I04"
+      ],
+      "allowDelete": false,
+      "reason": "Retain the main-branch CRM and regression history or its byte-preservation rules."
+    },
+    {
+      "path": "wrangler.toml",
+      "requirements": [
+        "I02"
+      ],
+      "allowDelete": false,
+      "reason": "Reconcile analytics configuration, dependencies, implementation, disclosure or regression coverage."
     }
   ],
   "preserve": [
-    "Earlier accepted revisions, all photos and section layout, published review text and links, provider routing, and Phase 8 production hold."
+    "Candidate visual tree, public claims, routes, consent controls, dedicated contact receiver, early-start decision, forms, no-send preview, hold and previous evidence."
   ],
   "verification": [
-    "Run revision scope and guarded preview build. Verify disclosure and unchanged photos and review content on the immutable preview, in desktop and mobile Ego Browser. Publish a protected appended comparison and run the full revision check."
+    "Compare full source tree to candidate, run guarded forms, revision and analytics suites, build review, and capture verified immutable preview at desktop and mobile before handover. Production release remains held."
   ]
 }
