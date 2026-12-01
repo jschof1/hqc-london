@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "baseline": "8d06caea12aff60dab75e6a29b298d311e37da93",
-  "request": "Append the 30 November go-live fixes v2 preview (no Illustrative labels anywhere) to the protected version review.",
+  "baseline": "f331aeabf6ca90a605249327639ef194eee759c6",
+  "request": "Append the 1 December website preview with desktop and mobile Reviews captures for the AI imagery statement agreed by Pedro and Jack. Private source: 30 November personal WhatsApp.",
   "requirements": [
     {
       "id": "N30_ROOM_V2",
-      "text": "Append version nov30-hqc-golive-fixes-v2 with dated desktop and mobile captures for the Home and Communal pages, preserving all earlier versions, comments and photo selections."
+      "text": "Append dec01-hqc-reviews-imagery and preserve previous versions and review data."
     }
   ],
   "allowedFiles": [
@@ -26,7 +26,7 @@
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261130-golive-fixes-v2.json",
+      "path": "tools/photo-review/evidence/version-captures-20261201-reviews-imagery.json",
       "requirements": [
         "N30_ROOM_V2"
       ],
@@ -34,7 +34,7 @@
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-home-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-reviews-imagery-reviews-desktop.jpg",
       "requirements": [
         "N30_ROOM_V2"
       ],
@@ -42,23 +42,7 @@
       "reason": "Version capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-home-mobile.jpg",
-      "requirements": [
-        "N30_ROOM_V2"
-      ],
-      "allowDelete": false,
-      "reason": "Version capture evidence."
-    },
-    {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-communal-desktop.jpg",
-      "requirements": [
-        "N30_ROOM_V2"
-      ],
-      "allowDelete": false,
-      "reason": "Version capture evidence."
-    },
-    {
-      "path": "tools/photo-review/public/versions/captures/nov30-hqc-golive-fixes-v2-communal-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-reviews-imagery-reviews-mobile.jpg",
       "requirements": [
         "N30_ROOM_V2"
       ],
