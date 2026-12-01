@@ -17,7 +17,7 @@
     "test:forms:runtime": "node scripts/test-form-handlers.mjs",
     "test:phase8:browser": "node scripts/test-phase8-browser.mjs",
     "audit:phase8:seo": "node scripts/audit-phase8-seo.mjs",
-    "test:analytics": "node --test scripts/verify-phase8-analytics.test.mjs",
+    "test:analytics": "node --test scripts/verify-phase8-analytics.test.mjs scripts/verify-posthog.test.mjs",
     "test:analytics:browser": "node scripts/test-analytics.mjs",
     "check:revision": "node tools/client-revisions/check.mjs",
     "check:revision:scope": "node tools/client-revisions/check.mjs --scope",
@@ -47,6 +47,7 @@
     "astro-seo-meta": "^5.2.0",
     "astro-seo-schema": "^5.1.0",
     "google-maps-review-scraper": "^1.5.0",
+    "posthog-js": "^1.438.9",
     "schema-dts": "^1.1.5",
     "tailwindcss": "^4.1.13"
   },

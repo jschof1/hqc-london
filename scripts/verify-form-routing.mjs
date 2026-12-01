@@ -48,6 +48,7 @@ const connectedForms = [
 for (const [path, endpoint, fields] of connectedForms) {
   const sourceText = await read(path);
   expect(sourceText.includes(`fetch('${endpoint}'`), `${path} must fetch ${endpoint}`);
+  expect(/(?:result|responseBody)\?\.ok (?:===|!==) true/.test(sourceText), `${path} must require explicit form acceptance`);
   for (const field of fields) {
     expect(sourceText.includes(`name="${field}"`), `${path} is missing expected CRM field ${field}`);
   }
@@ -65,6 +66,8 @@ const main = await read('src/scripts/main.js');
 for (const required of ['fetch(endpoint', 'response.ok', "payload.type === 'home'", "payload.type === 'commercial'", "CustomEvent('hqc:form-stage'", '020 8870 3925']) {
   expect(main.includes(required), `Shared form handler is missing: ${required}`);
 }
+
+expect(main.includes('result?.ok !== true'), 'Shared handler must require explicit form acceptance');
 
 const apiBindings = [
   ['src/pages/api/quick-form.ts', 'QUICK_FORM_WEBHOOK'],

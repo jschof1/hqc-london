@@ -139,7 +139,7 @@ if (dataset(location.hostname)) {
     let category = 'external';
     if (url.protocol === 'tel:') category = 'phone';
     else if (url.protocol === 'mailto:') category = 'email';
-    else if (['wa.me', 'api.whatsapp.com'].includes(url.hostname)) category = 'whatsapp';
+    else if (['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(url.hostname)) category = 'whatsapp';
     else if (link.id === 'google-review-link') category = 'google_review';
     else if (url.hostname === 'highqualitycleanlimited.launch27.com') category = 'booking';
     else if (internal) {
@@ -149,7 +149,7 @@ if (dataset(location.hostname)) {
     if (link.hasAttribute('download')) category = 'download';
     const props = { category, placement: placement(link), destination };
     // Identical destinations are counted once per document, not once per rapid tap.
-    const key = `link:${category}:${props.placement}:${destination || ''}`;
+    const key = category === 'email' ? 'link:email' : `link:${category}:${props.placement}:${destination || ''}`;
     send(category === 'booking' && !internal ? 'booking_fallback_clicked' : ['internal', 'service', 'location', 'anchor'].includes(category) ? 'navigation_clicked' : 'cta_clicked', props, key);
   });
   document.querySelectorAll('main details').forEach((element, index) => {

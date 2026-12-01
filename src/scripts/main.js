@@ -292,6 +292,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalButtonText; }
             return;
           }
+          if (result?.ok !== true) throw new Error('Receipt not confirmed');
           trackStage('receipt');
           status.classList.remove('text-red-700');
           status.classList.add('text-green-700');

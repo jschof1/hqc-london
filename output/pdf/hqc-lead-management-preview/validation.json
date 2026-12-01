@@ -1,0 +1,36 @@
+{
+  "pdf": "output/pdf/hqc-lead-management-preview/hqc-lead-management-guide-2026-10-21.pdf",
+  "pages": 2,
+  "format": "A4 portrait",
+  "sha256": "f49e2bb288963521347198f6c2677251273a6098f64e3984871037c82ca0fd95",
+  "snapshot": "21 October 2026, 13:00 BST",
+  "snapshot_source": "fresh GHL UI/API and isolated runtime verification by parent",
+  "fonts": [
+    "AAAAAA+Arial-BoldMT",
+    "AAAAAA+ArialMT",
+    "AAAAAA+Georgia",
+    "Helvetica"
+  ],
+  "body_font_size_pt": "10.3-11.1",
+  "layout_boxes_checked": 66,
+  "text_bounds": "PASS",
+  "text_overlap": "PASS",
+  "required_wording": "PASS",
+  "rendered_pages": [
+    {
+      "path": "output/pdf/hqc-lead-management-preview/page-1.png",
+      "size": [
+        1241,
+        1754
+      ]
+    },
+    {
+      "path": "output/pdf/hqc-lead-management-preview/page-2.png",
+      "size": [
+        1241,
+        1754
+      ]
+    }
+  ],
+  "visual_inspection": "Required separately using view_image on both rendered pages"
+}

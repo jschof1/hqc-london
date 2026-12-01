@@ -236,7 +236,7 @@ const description = "Claim your exclusive 30% introductory rate for High Quality
           submitBtn.innerHTML = 'Claim My 30% Rate';
           return;
         }
-        if (response.ok) {
+        if (response.ok && result?.ok === true) {
           window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'discount-form', stage: 'receipt' } }));
           formContent.classList.add('hidden');
           successContent.classList.remove('hidden');
