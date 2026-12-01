@@ -10181,6 +10181,223 @@
           }
         }
       }
+    },
+    {
+      "id": "dec01-hqc-pr19-reconciliation",
+      "label": "1 Dec: PR 19 integration preview",
+      "date": "2026-12-01",
+      "captureDate": "2026-12-01",
+      "commit": "dcba3434e801e03305a479bd0647cb22fc61576e",
+      "deploymentUrl": "https://09c8a84a.hqc-london.pages.dev",
+      "immutableDeploymentUrl": "https://09c8a84a.hqc-london.pages.dev",
+      "kind": "review candidate",
+      "summary": "Reconciled the candidate with main while retaining the approved design.",
+      "changes": [
+        "Forms require explicit confirmation before reporting success.",
+        "Plausible uses one consent-aware pipeline. PostHog uses explicit analytics consent on production hosts, and the privacy policy describes both tools."
+      ],
+      "outstanding": [
+        "Production remains held for provider reconciliation, booking/payment and Pedro’s release approval."
+      ],
+      "provenance": "Dated desktop and mobile captures of the immutable Pages preview in Ego Browser.",
+      "pages": {
+        "home": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-home-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/",
+            "width": 1440,
+            "height": 14417,
+            "sha256": "f5047670f17594db67c9b476b6d377cd30594560e605fc0f8411f4eff26dc255",
+            "capturedAt": "2026-12-01T11:11:46.930Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-home-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/",
+            "width": 390,
+            "height": 24229,
+            "capturedAt": "2026-12-01T11:11:54.270Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "cf9739a2d97b9b85040ac80e10d7970df6795a3f3deabfb2452e48ec5df81baf"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-quote-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/request-a-quote/",
+            "width": 1440,
+            "height": 6683,
+            "sha256": "3d0420ca18206af5139d836768bbaa392b48841d54a4d1816ebe195e761ab4f8",
+            "capturedAt": "2026-12-01T11:11:47.408Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-quote-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/request-a-quote/",
+            "width": 390,
+            "height": 11171,
+            "capturedAt": "2026-12-01T11:11:54.965Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "ffbf4ce5db7f22a2a2cf4ab202292fa0f594201c255a9b150ed66adc5a7a4e6d"
+          }
+        },
+        "contact": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-contact-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/contact/",
+            "width": 1440,
+            "height": 7337,
+            "sha256": "b89cee2022c4cfc31e14bc95db354150aae0c8dc18dba15ba9a3dd44e620c1cb",
+            "capturedAt": "2026-12-01T11:11:49.861Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-contact-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/contact/",
+            "width": 390,
+            "height": 10816,
+            "capturedAt": "2026-12-01T11:11:56.786Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "0106712eb216a24afbe8be29d333443c352959507c22218c6460b0ada3660c61"
+          }
+        },
+        "discount": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-discount-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/offer/",
+            "width": 1440,
+            "height": 2147,
+            "sha256": "478c75d1d8fa677affd18a75436a4cd2a910f18ccb9286241cc9e866c0f3fe11",
+            "capturedAt": "2026-12-01T11:11:50.310Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-discount-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/offer/",
+            "width": 390,
+            "height": 3498,
+            "capturedAt": "2026-12-01T11:11:57.207Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "ba8b2b95ebb0c67cfca90475eb9679dab13316f04e81922ab538af3e933aa85c"
+          }
+        },
+        "feedback": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-feedback-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/feedback/",
+            "width": 1440,
+            "height": 1854,
+            "sha256": "fe089d49efe53be3596d3ddb5f7cadd5328d133bb7a8a1c87a32bd69bad054c0",
+            "capturedAt": "2026-12-01T11:11:50.726Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-feedback-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/feedback/",
+            "width": 390,
+            "height": 2766,
+            "capturedAt": "2026-12-01T11:11:57.626Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "4927dc18193ad27445b5b5c0746ce6547e9fcb12a59fe7b506db8cb757e2af1a"
+          }
+        },
+        "privacy": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-privacy-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/privacy-policy/",
+            "width": 1440,
+            "height": 11115,
+            "sha256": "0057ba9a855b172326b131e788697650da6b7fd024f63c433955b82efe6e41b2",
+            "capturedAt": "2026-12-01T11:11:51.185Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-privacy-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/privacy-policy/",
+            "width": 390,
+            "height": 17311,
+            "capturedAt": "2026-12-01T11:11:58.385Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "18dcc8f5d5a139d72cc6db3349919bb945ff393265ba6a12403d51421e0e0055"
+          }
+        },
+        "reviews": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-reviews-desktop.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 1440,
+            "height": 11023,
+            "sha256": "401b8f49288360ce5ea203f8a4aa891c5beabd1c50b99914ee7acb6c2b86d7cf",
+            "capturedAt": "2026-12-01T11:11:51.690Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-pr19-reconciliation-reviews-mobile.jpg",
+            "sourceUrl": "https://09c8a84a.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 390,
+            "height": 15984,
+            "capturedAt": "2026-12-01T11:11:59.282Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled full-page capture, optional cookies rejected",
+            "sha256": "c4424a3b76cbbfb9bbf52a2688324f5d903d064a60567688040f59fa4e32559e"
+          }
+        }
+      }
     }
   ],
   "pages": [
@@ -10318,6 +10535,16 @@
       "id": "booking",
       "label": "Book Essential Clean",
       "path": "/book-essential-clean/"
+    },
+    {
+      "id": "discount",
+      "label": "Introductory offer",
+      "path": "/offer/"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "path": "/feedback/"
     }
   ],
   "defaultBefore": "nov17-pedro-followup-v2",
