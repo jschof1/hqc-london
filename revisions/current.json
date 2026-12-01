@@ -1,199 +1,43 @@
 {
   "schemaVersion": 1,
-  "baseline": "2131460e539b29b7232a066cb5f5b60b849557a5",
-  "request": "Jack, 30 November 2026: before go-live, replace the soft communal seating ('chair') gallery photo Pedro flagged on 29 November with something better in the meantime, and remove the 'draft' wording still showing on the Terms and Conditions page. Private sources: Pedro WhatsApp 29 November 2026 (personal bridge) and hqc-review-2026-11-27/1a213ea2b8b6c759.txt. Amended 30 November 2026 (Jack, this thread): 'Anywhere it says illustrative on an image or anything, please remove that. It shouldn't say illustrative ever.'",
+  "baseline": "3380d3116958ba0cb6aa4c1add7759728f85cab7",
+  "request": "Private source: Pedro and Jack, personal WhatsApp, late 30 November 2026. Agreement relayed by the launch owner on 1 December. Prior candidate: https://cd69247e.hqc-london.pages.dev.",
   "requirements": [
     {
-      "id": "N30_GALLERY",
-      "text": "On the Communal Area Cleaning page only, replace the low-resolution seating (404px) and terrace (290px) gallery photos with sharp existing communal images until Pedro sends the client's originals. Keep the lounge hero, keep generated images marked Illustrative, and do not repeat an image already shown on that page."
-    },
-    {
-      "id": "N30_LEGAL",
-      "text": "Remove the 'Staging draft' notice from the Terms and Conditions and Privacy Policy pages, since Pedro has approved the legal content, without changing any legal wording."
-    },
-    {
-      "id": "N30_REVIEW",
-      "text": "Retain all earlier accepted revisions and the Phase 8 production hold, then record the new protected visual comparison and immutable preview."
-    },
-    {
-      "id": "N30_NO_ILLUSTRATIVE",
-      "text": "Remove every visible 'Illustrative' image label and the 'Illustrative:' alt-text prefix across the live site. Keep the underlying descriptive alt text, image choices and the internal provenance flag (which still decides the 'HQC work' gallery heading)."
+      "id": "D01_REVIEWS_IMAGERY",
+      "text": "Clarify on /reviews-case-studies/ that some service images may be AI-generated and that published reviews are accounts shared by clients. Keep the lounge hero and retain removal of individual image labels."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "N30_NO_ILLUSTRATIVE",
-        "N30_REVIEW"
+        "D01_REVIEWS_IMAGERY"
       ],
       "allowDelete": false,
-      "reason": "Planning-only freeze."
+      "reason": "Freeze scope in a planning-only commit."
     },
     {
-      "path": "src/data/page-visuals.ts",
+      "path": "src/data/phase8-copy.json",
       "requirements": [
-        "N30_GALLERY"
+        "D01_REVIEWS_IMAGERY"
       ],
       "allowDelete": false,
-      "reason": "Swap the two soft communal gallery entries."
-    },
-    {
-      "path": "public/images/hqc-communal/communal-seating.webp",
-      "requirements": [
-        "N30_GALLERY"
-      ],
-      "allowDelete": true,
-      "reason": "Remove the unused soft file only if no longer referenced."
-    },
-    {
-      "path": "public/images/hqc-communal/communal-terrace.webp",
-      "requirements": [
-        "N30_GALLERY"
-      ],
-      "allowDelete": true,
-      "reason": "Remove the unused soft file only if no longer referenced."
-    },
-    {
-      "path": "src/components/ControlledLegalPage.astro",
-      "requirements": [
-        "N30_LEGAL"
-      ],
-      "allowDelete": false,
-      "reason": "Remove the staging notice line only."
-    },
-    {
-      "path": "scripts/verify-terms-2026-11.test.mjs",
-      "requirements": [
-        "N30_LEGAL"
-      ],
-      "allowDelete": false,
-      "reason": "Assert the notice is absent instead of preview-only."
-    },
-    {
-      "path": "phase8/REVIEW_GOLIVE_FIXES_2026-11-30.md",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE",
-        "N30_REVIEW"
-      ],
-      "allowDelete": false,
-      "reason": "Record verification and remaining launch gates."
+      "reason": "Update the Reviews page statement only."
     },
     {
       "path": "revisions/versions.json",
       "requirements": [
-        "N30_NO_ILLUSTRATIVE",
-        "N30_REVIEW"
+        "D01_REVIEWS_IMAGERY"
       ],
       "allowDelete": false,
-      "reason": "Append the hosted version and manifest reference."
-    },
-    {
-      "path": "src/data/card-imagery.ts",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/components/OutcomePage.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/components/ServiceSelector.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/404.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/book-essential-clean.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/cleaning-faqs.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/contact.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/index.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/locations/london/[area].astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/locations/surrey/[area].astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "src/pages/request-a-quote.astro",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Remove Illustrative labels or alt prefix only."
-    },
-    {
-      "path": "scripts/verify-pedro-audit-corrections.test.mjs",
-      "requirements": [
-        "N30_NO_ILLUSTRATIVE"
-      ],
-      "allowDelete": false,
-      "reason": "Assert no Illustrative label or prefix remains."
+      "reason": "Append the immutable preview and hosted capture manifest reference."
     }
   ],
   "preserve": [
-    "Communal lounge hero, homepage tile, related-route thumbnails, all other gallery images, illustrative marking, copy, links and booking/form behaviour.",
-    "All legal wording, the Terms PDF and dates.",
-    "Earlier accepted revisions and the Phase 8 production release hold."
+    "Earlier accepted revisions, all photos and section layout, published review text and links, provider routing, and Phase 8 production hold."
   ],
   "verification": [
-    "Scope check, guarded Astro build and existing tests including verify-terms-2026-11.",
-    "Check the communal and terms pages on desktop and mobile in Ego Browser.",
-    "Append a dated protected comparison and run the full revision guard.",
-    "Built HTML of every page contains no 'Illustrative' text, label or alt prefix."
+    "Run revision scope and guarded preview build. Verify disclosure and unchanged photos and review content on the immutable preview, in desktop and mobile Ego Browser. Publish a protected appended comparison and run the full revision check."
   ]
 }
