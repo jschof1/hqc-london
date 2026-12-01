@@ -7244,6 +7244,17 @@
         "independentReview": "Every hunk reviewed. One finding fixed in cf7afe2: mailto clicks also sent 'Website Email Draft Opened', double counting email clicks; that goal is reserved for a form-generated draft hook HQC does not have. Evidence: tools/photo-review/evidence/version-captures-20261111-live-plausible.json on the review branch.",
         "outstanding": "Phase 8 hold unchanged. Event delivery checked separately on production."
       }
+    },
+    {
+      "id": "dec01-hqc-pr19-reconciliation",
+      "commit": "dcba3434e801e03305a479bd0647cb22fc61576e",
+      "immutableDeploymentUrl": "https://09c8a84a.hqc-london.pages.dev",
+      "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=dec01-hqc-reviews-imagery&after=dec01-hqc-pr19-reconciliation&page=reviews#compare",
+      "captureManifest": {
+        "commit": "97ea68fe71366dd3a17639df449c60eecd01e336",
+        "path": "tools/photo-review/public/versions/manifest.json"
+      },
+      "captureDate": "2026-12-01"
     }
   ]
 }
