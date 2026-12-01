@@ -10133,6 +10133,54 @@
           }
         }
       }
+    },
+    {
+      "id": "dec01-hqc-reviews-imagery",
+      "label": "1 Dec: Reviews imagery disclosure (preview)",
+      "date": "2026-12-01",
+      "captureDate": "2026-12-01",
+      "commit": "544d36da98fc131c5b1f315cd3202a7b7c92733e",
+      "deploymentUrl": "https://00b11517.hqc-london.pages.dev",
+      "immutableDeploymentUrl": "https://00b11517.hqc-london.pages.dev",
+      "kind": "review candidate",
+      "summary": "Clarified the source of service imagery and client reviews.",
+      "changes": [
+        "The Reviews page explains that service imagery may be AI-generated and reviews are clients’ own accounts."
+      ],
+      "outstanding": [
+        "Independent review, controlled enquiry evidence, booking/payment verification and Pedro’s release approval."
+      ],
+      "provenance": "Dated desktop and mobile captures from the immutable review preview.",
+      "pages": {
+        "reviews": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-reviews-imagery-reviews-desktop.jpg",
+            "sourceUrl": "https://00b11517.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 1440,
+            "height": 11023,
+            "sha256": "70b597c23750eed0b63325c23735c4ce6df13443b828c76d14d81f9ffd76a759",
+            "capturedAt": "2026-12-01T10:18:39.864Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-reviews-imagery-reviews-mobile.jpg",
+            "sourceUrl": "https://00b11517.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 390,
+            "height": 15984,
+            "sha256": "f37ae6b7f145defa613f0daa5080f9a5ddf4de65facd4f216b4cecf308847904",
+            "capturedAt": "2026-12-01T10:18:47.141Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser tiled page capture, optional cookies rejected"
+          }
+        }
+      }
     }
   ],
   "pages": [
