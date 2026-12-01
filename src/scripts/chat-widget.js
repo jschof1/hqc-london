@@ -18,6 +18,8 @@ export function chatStorageKey(key) {
 }
 
 const WITHDRAWN_KEY = 'hqc:chat-withdrawn';
+const SHADOW_RETRY_MS = 250;
+const SHADOW_RETRY_MAX_MS = 2000;
 
 export function startChatWidget({ window, document, location, localStorage, sessionStorage }) {
   if (!PRODUCTION_HOSTS.has(location.hostname)) return null;
@@ -33,12 +35,15 @@ export function startChatWidget({ window, document, location, localStorage, sess
   const withdrawnMarker = () => {
     try { return sessionStorage.getItem(WITHDRAWN_KEY) === '1'; } catch { return false; }
   };
+  const liftWithdrawal = () => {
+    try { sessionStorage.removeItem(WITHDRAWN_KEY); } catch { /* Stays withdrawn. */ }
+    tornDown = false;
+  };
   const pageSaysOff = () => window.hqcCookiePreferences?.analytics === false || window.hqcCookiePreferences?.advertising === false;
   const pageSaysOn = () => window.hqcCookiePreferences?.analytics === true && window.hqcCookiePreferences?.advertising === true;
-
-  // Saved preferences are the source of truth. A withdrawal that could not be
-  // saved is remembered for this tab so a reload cannot revive an old grant.
-  const consented = () => !tornDown && !pageSaysOff() && !withdrawnMarker() && storedGrant();
+  // Saved preferences are the source of truth. The tab marker records a
+  // withdrawal in this tab whose save failed, so a reload cannot revive it.
+  const storedConsent = () => !tornDown && !withdrawnMarker() && storedGrant();
 
   const clearChatStorage = () => {
     for (const storage of [localStorage, sessionStorage]) {
@@ -50,31 +55,43 @@ export function startChatWidget({ window, document, location, localStorage, sess
     }
   };
 
-  // Make the withdrawal survive a reload even when the new choice was not saved.
-  const persistWithdrawal = () => {
-    if (storedGrant()) {
-      try { localStorage.removeItem(PREFERENCE_KEY); } catch { /* Fall through to the tab marker. */ }
-    }
+  // Only for an explicit withdrawal in this tab whose save failed while an
+  // older grant is still stored. Returns whether the withdrawal will survive
+  // a reload.
+  const persistFailedWithdrawal = () => {
+    try { localStorage.removeItem(PREFERENCE_KEY); } catch { /* Fall back to the tab marker. */ }
     try { sessionStorage.setItem(WITHDRAWN_KEY, '1'); } catch { /* Checked below. */ }
     return !storedGrant() || withdrawnMarker();
   };
 
   const styleShadow = (root) => {
-    if (!root || root.querySelector('style[data-hqc-chat]')) return;
+    if (root.querySelector('style[data-hqc-chat]')) return;
     const style = document.createElement('style');
     style.setAttribute('data-hqc-chat', '');
     style.textContent = PHONE_STYLE;
     root.appendChild(style);
   };
 
-  // The vendor mounts its element and shadow root whenever it is ready, and
-  // may re-render. Watch without a time limit and restyle on every change.
+  // The vendor inserts <chat-widget> and attaches its shadow root later, and
+  // may replace either. Watch the body for the element, retry until its
+  // shadow root exists (attaching one is not a DOM mutation), then watch the
+  // root so re-renders are restyled. No overall time limit.
   const watchWidget = () => {
     const Observer = window.MutationObserver;
     const watched = new WeakSet();
+    let retry = null;
+    let delay = SHADOW_RETRY_MS;
     const attach = () => {
-      const root = document.querySelector('chat-widget')?.shadowRoot;
-      if (!root) return;
+      if (retry !== null) { window.clearTimeout(retry); retry = null; }
+      const host = document.querySelector('chat-widget');
+      if (!host || tornDown) { delay = SHADOW_RETRY_MS; return; }
+      const root = host.shadowRoot;
+      if (!root) {
+        retry = window.setTimeout(attach, delay);
+        delay = Math.min(delay * 2, SHADOW_RETRY_MAX_MS);
+        return;
+      }
+      delay = SHADOW_RETRY_MS;
       styleShadow(root);
       if (Observer && !watched.has(root)) {
         watched.add(root);
@@ -83,6 +100,7 @@ export function startChatWidget({ window, document, location, localStorage, sess
     };
     if (Observer) new Observer(attach).observe(document.body, { childList: true, subtree: true });
     window.customElements?.whenDefined?.('chat-widget').then(attach, () => {});
+    window.addEventListener('LC_chatWidgetLoaded', attach);
     attach();
   };
 
@@ -104,21 +122,12 @@ export function startChatWidget({ window, document, location, localStorage, sess
     document.querySelector('script[data-hqc-chat-loader]')?.remove?.();
   };
 
-  const apply = (event) => {
-    // A fresh acceptance in this page (saved successfully) lifts an earlier
-    // unsaved withdrawal. Page-load state never does.
-    if (event && pageSaysOn() && storedGrant()) {
-      try { sessionStorage.removeItem(WITHDRAWN_KEY); } catch { /* Stays withdrawn. */ }
-      tornDown = false;
-    }
-    if (consented()) {
+  const sync = (consented, { durable = true } = {}) => {
+    if (consented) {
       if (!loaded) load();
       return;
     }
     clearChatStorage();
-    // Any withdrawal is made durable, including one whose save failed while an
-    // older grant is still stored.
-    const durable = pageSaysOff() || withdrawnMarker() ? persistWithdrawal() : true;
     if (!loaded || tornDown) return;
     // A loaded third-party widget cannot be fully unloaded in place, so reload
     // once the withdrawal is durable. If it cannot be stored, remove the
@@ -127,15 +136,34 @@ export function startChatWidget({ window, document, location, localStorage, sess
     else teardownInPlace();
   };
 
-  window.addEventListener('hqc:cookie-preferences-updated', apply);
-  window.addEventListener('storage', (event) => {
-    if (event.key === PREFERENCE_KEY || event.key === null) {
-      if (storedGrant()) {
-        try { sessionStorage.removeItem(WITHDRAWN_KEY); } catch { /* Stays withdrawn. */ }
-      }
-      apply();
+  // An explicit choice made in this tab (CookiePreferences notifies on page
+  // load before this module listens, so every notification here is a choice).
+  window.addEventListener('hqc:cookie-preferences-updated', () => {
+    if (pageSaysOn() && storedGrant()) {
+      // Saved successfully: a failed save leaves every category off in the page.
+      const wasTornDown = tornDown;
+      liftWithdrawal();
+      if (wasTornDown) { location.reload(); return; }
+      sync(true);
+      return;
     }
+    const durable = pageSaysOff() && storedGrant() ? persistFailedWithdrawal() : true;
+    sync(false, { durable });
   });
-  apply();
+
+  // Another tab changed the shared preferences. Read-only: this tab's
+  // in-page copy may be stale, so only the stored value counts here.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== PREFERENCE_KEY && event.key !== null) return;
+    if (storedGrant()) {
+      const wasTornDown = tornDown;
+      liftWithdrawal();
+      if (wasTornDown) { location.reload(); return; }
+    }
+    sync(storedConsent());
+  });
+
+  // Page load: read-only.
+  sync(!pageSaysOff() && storedConsent());
   return { isLoaded: () => loaded };
 }

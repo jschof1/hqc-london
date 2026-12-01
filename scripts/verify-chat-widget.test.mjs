@@ -42,6 +42,8 @@ function browser({ hostname = 'highqualityclean.co.uk', local, session } = {}) {
   const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s?.version === 1 ? s : null; } catch { return null; } };
   const normalise = (v) => ({ necessary: true, analytics: v?.analytics === true, advertising: v?.advertising === true });
   window.hqcCookiePreferences = normalise(read());
+  window.setTimeout = (fn, ms) => setTimeout(fn, ms);
+  window.clearTimeout = (id) => clearTimeout(id);
   window.MutationObserver = class { constructor(cb) { this.callback = cb; } observe(target) { this.target = target === document.body ? 'body' : target; dom.observers.push(this); } };
   let define;
   window.customElements = { whenDefined: () => new Promise(r => { define = r; }) };
@@ -62,17 +64,21 @@ function browser({ hostname = 'highqualityclean.co.uk', local, session } = {}) {
     window.dispatchEvent(new Event('hqc:cookie-preferences-updated'));
   };
   const loaders = () => dom.nodes.filter(n => n.attrs?.['data-hqc-chat-loader'] === '');
-  // The vendor creates <chat-widget>, defines it, then attaches a shadow root.
-  const vendorMount = async ({ shadowLater = false } = {}) => {
+  // The vendor inserts <chat-widget> (a real body mutation), defines it, and
+  // attaches its shadow root later. Attaching a shadow root is not a DOM
+  // mutation, so nothing is notified when it happens.
+  const vendorMount = async ({ shadowAfterMs = 0 } = {}) => {
     const el = dom.createElement('chat-widget');
     document.body.appendChild(el);
     define?.();
-    await new Promise(r => setImmediate(r));
-    const attachShadow = () => { el.shadowRoot = makeShadowRoot(dom.observers); dom.notify(); return el.shadowRoot; };
-    return shadowLater ? attachShadow : attachShadow();
+    await new Promise(r => setTimeout(r, shadowAfterMs));
+    el.shadowRoot = makeShadowRoot(dom.observers);
+    return el;
   };
+  // Another tab writes the shared preferences and the browser fires 'storage'.
+  const storageEvent = () => { const e = new Event('storage'); e.key = KEY; window.dispatchEvent(e); };
   const reload = () => browser({ hostname, local: localStorage, session: sessionStorage });
-  return { widget, window, dom, localStorage, sessionStorage, choose, loaders, vendorMount, reload, reloads: () => reloads };
+  return { widget, window, dom, localStorage, sessionStorage, choose, loaders, vendorMount, storageEvent, reload, reloads: () => reloads };
 }
 
 const granted = () => new MemoryStorage({ [KEY]: JSON.stringify({ version: 1, necessary: true, ...all }) });
@@ -187,6 +193,65 @@ test('without consent, stale chat storage is cleared and the page is not reloade
   assert.equal(b.reloads(), 0);
 });
 
+test('accepting in tab B loads the widget in tab A without touching the shared grant', () => {
+  const local = new MemoryStorage();
+  const session = new MemoryStorage();
+  const a = browser({ local, session: new MemoryStorage() });
+  const b = browser({ local, session });
+  assert.equal(a.window.hqcCookiePreferences.analytics, false, 'tab A has a stale in-page copy');
+  b.choose(all);
+  a.storageEvent();
+  assert.notEqual(local.getItem(KEY), null, 'tab A did not delete the grant saved in tab B');
+  assert.equal(JSON.parse(local.getItem(KEY)).advertising, true);
+  assert.equal(a.loaders().length, 1);
+  assert.equal(b.loaders().length, 1);
+});
+
+test('withdrawing in tab B reloads tab A without writing preferences', () => {
+  const local = granted();
+  const a = browser({ local, session: new MemoryStorage() });
+  const b = browser({ local, session: new MemoryStorage() });
+  b.choose(none);
+  const saved = local.getItem(KEY);
+  a.storageEvent();
+  assert.equal(a.reloads(), 1);
+  assert.equal(local.getItem(KEY), saved, 'tab A left the saved choice unchanged');
+});
+
+test('page load and storage sync never write the shared preferences', () => {
+  const local = granted();
+  local.failWrites = true;
+  local.failRemoves = true;
+  const a = browser({ local });
+  a.window.hqcCookiePreferences = { necessary: true, analytics: false, advertising: false };
+  a.storageEvent();
+  assert.equal(a.loaders().length, 1, 'stored grant counts; the stale in-page copy is ignored');
+  assert.equal(a.reloads(), 0);
+});
+
+test('after an in-place teardown, a successful re-acceptance reloads cleanly', async () => {
+  const b = browser({ local: granted() });
+  await b.vendorMount();
+  for (const s of [b.localStorage, b.sessionStorage]) { s.failWrites = true; s.failRemoves = true; }
+  b.choose(none);
+  assert.equal(b.dom.nodes.length, 0);
+  for (const s of [b.localStorage, b.sessionStorage]) { s.failWrites = false; s.failRemoves = false; }
+  b.choose(all);
+  assert.equal(b.reloads(), 1, 'reloads to start the widget cleanly');
+  assert.equal(b.reload().loaders().length, 1);
+});
+
+test('after an in-place teardown, another tab accepting also reloads cleanly', async () => {
+  const b = browser({ local: granted() });
+  await b.vendorMount();
+  for (const s of [b.localStorage, b.sessionStorage]) { s.failWrites = true; s.failRemoves = true; }
+  b.choose(none);
+  for (const s of [b.localStorage, b.sessionStorage]) { s.failWrites = false; s.failRemoves = false; }
+  b.localStorage.setItem(KEY, JSON.stringify({ version: 1, necessary: true, ...all }));
+  b.storageEvent();
+  assert.equal(b.reloads(), 1);
+});
+
 test('chat storage matching is limited to LeadConnector keys', () => {
   assert.equal(chatStorageKey('v2_contact_session_Hdye2dupQT03NHLQbGTd_session_id'), true);
   assert.equal(chatStorageKey('hqc:cookie-preferences:v1'), false);
@@ -194,19 +259,27 @@ test('chat storage matching is limited to LeadConnector keys', () => {
   assert.equal(chatStorageKey('ph_phc_posthog'), false);
 });
 
-test('phone style is applied however late the vendor mounts, and after re-renders', async () => {
+const waitFor = async (check, ms = 5000) => { const end = Date.now() + ms; while (!check()) { if (Date.now() > end) return false; await new Promise(r => setTimeout(r, 20)); } return true; };
+const styleCount = (el) => el?.shadowRoot?.children.filter(c => c.attrs?.['data-hqc-chat'] === '').length ?? 0;
+
+test('phone style is applied when the shadow root attaches well after insertion', async () => {
   const b = browser({ local: granted() });
-  // Simulate a mount long after load: no timers are involved, only observers.
-  const attachShadow = await b.vendorMount({ shadowLater: true });
-  const root = attachShadow();
-  const styles = () => root.children.filter(c => c.attrs?.['data-hqc-chat'] === '');
-  assert.equal(styles().length, 1);
-  assert.match(styles()[0].textContent, /\.lc_text-widget--prompt \{ display: none !important; \}/);
-  root.children = root.children.filter(c => !c.attrs);
-  root.appendChild({ tag: 'div' });
-  assert.equal(styles().length, 1, 'restyled after the vendor replaced its content');
-  const source = await readFile(new URL('../src/scripts/chat-widget.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /setInterval|setTimeout/);
+  const el = await b.vendorMount({ shadowAfterMs: 1200 });
+  assert.equal(await waitFor(() => styleCount(el) === 1), true, 'retry found the late shadow root');
+  assert.match(el.shadowRoot.children[0].textContent, /\.lc_text-widget--prompt \{ display: none !important; \}/);
+  // The vendor re-renders its shadow content.
+  el.shadowRoot.children = [];
+  el.shadowRoot.appendChild({ tag: 'div' });
+  assert.equal(styleCount(el), 1, 'restyled after a re-render');
+});
+
+test('a replaced widget element is restyled too', async () => {
+  const b = browser({ local: granted() });
+  const first = await b.vendorMount();
+  assert.equal(await waitFor(() => styleCount(first) === 1), true);
+  first.remove();
+  const second = await b.vendorMount({ shadowAfterMs: 600 });
+  assert.equal(await waitFor(() => styleCount(second) === 1), true);
 });
 
 test('phones keep the launcher and hide only the automatic welcome card', async () => {
