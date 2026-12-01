@@ -10617,6 +10617,225 @@
           }
         }
       }
+    },
+    {
+      "id": "dec01-hqc-chat-indexing-v2",
+      "label": "1 Dec: chat widget and indexing (final)",
+      "date": "2026-12-01",
+      "captureDate": "2026-12-01",
+      "commit": "2b37aebdfabaece5254b37a29f2bc2091eedc4d9",
+      "deploymentUrl": "https://733641ec.hqc-london.pages.dev",
+      "immutableDeploymentUrl": "https://733641ec.hqc-london.pages.dev",
+      "kind": "review candidate",
+      "summary": "Final review candidate for PR 20. It supersedes dec01-hqc-chat-indexing with fixes to chat consent across tabs. Page layouts are unchanged.",
+      "changes": [
+        "The existing HQC chat widget loads on highqualityclean.co.uk only after Accept All (analytics and advertising), and is removed when either is withdrawn, including across open tabs. On phones it shows the launcher button without the automatic welcome card.",
+        "Cloudflare pages.dev addresses are now marked noindex, and the not-found page is noindex."
+      ],
+      "outstanding": [
+        "The chat widget does not load on previews, so these captures do not show it. Check it on production after release.",
+        "www.highqualityclean.co.uk still needs a Cloudflare redirect to the main domain.",
+        "Production remains held behind the Phase 8 release guard."
+      ],
+      "provenance": "Dated desktop and mobile captures of the immutable Pages preview in Ego Browser.",
+      "pages": {
+        "home": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-home-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/",
+            "width": 1440,
+            "height": 14417,
+            "sha256": "61ab5845e02b8856f32a38ead28756130b618f4221d74a3fc7336e59d3df4181",
+            "capturedAt": "2026-12-01T16:23:12.590Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-home-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/",
+            "width": 390,
+            "height": 24229,
+            "sha256": "b77fb5a5a87edd01e9866df31044fdc72060f2f0c959338f8c1662d3febd74a6",
+            "capturedAt": "2026-12-01T16:24:17.636Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-quote-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/request-a-quote/",
+            "width": 1440,
+            "height": 6682,
+            "sha256": "fd3e231da85001d06ab4bc5270379d4d9ea5d638e48f2e01dfb77bab56432465",
+            "capturedAt": "2026-12-01T16:23:24.009Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-quote-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/request-a-quote/",
+            "width": 390,
+            "height": 11171,
+            "sha256": "9479f125fdf9c04f6618a8a92d4e2fe599fd79f0d1ecf2a6ea4f37d2d5f43120",
+            "capturedAt": "2026-12-01T16:24:23.522Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "contact": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-contact-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/contact/",
+            "width": 1440,
+            "height": 7337,
+            "sha256": "2c70e448ba007434d311db28f56102423e167fc73da0fea5a1bd1b88fa91226a",
+            "capturedAt": "2026-12-01T16:23:34.439Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-contact-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/contact/",
+            "width": 390,
+            "height": 10816,
+            "sha256": "077c73552eea12ead28dac59a6152a3b3bda282597139f382575eab4628fa47a",
+            "capturedAt": "2026-12-01T16:24:34.299Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "reviews": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-reviews-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 1440,
+            "height": 11023,
+            "sha256": "e628f0d526cb069525f38eb07760920058dbc2aaa5e4ce9d418d797e67f3cd28",
+            "capturedAt": "2026-12-01T16:23:45.458Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-reviews-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/reviews-case-studies/",
+            "width": 390,
+            "height": 15984,
+            "sha256": "70990eece074991467685a919e35089f61fa024a48efc4730f841f6921dd6385",
+            "capturedAt": "2026-12-01T16:24:46.518Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "privacy": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-privacy-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/privacy-policy/",
+            "width": 1440,
+            "height": 11115,
+            "sha256": "136f0b219e84cf232f87380cb09e93af385e610eb1cdda725f5201fb94b43a84",
+            "capturedAt": "2026-12-01T16:23:56.312Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-privacy-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/privacy-policy/",
+            "width": 390,
+            "height": 17311,
+            "sha256": "77eb87ec92980319c908e4e6141149fb73af055775ec7b8f8c68bbb5ec50e6e8",
+            "capturedAt": "2026-12-01T16:24:54.187Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "discount": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-discount-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/offer/",
+            "width": 1440,
+            "height": 2147,
+            "sha256": "68df510cb9b6f250800508170983847111f9dc0cbbdb0c5867136d8058b0c1aa",
+            "capturedAt": "2026-12-01T16:23:59.560Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-discount-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/offer/",
+            "width": 390,
+            "height": 3498,
+            "sha256": "72eaeeb105c162a1f33f7ae1c0633958baec0b24e64c7668b4859a57495db94d",
+            "capturedAt": "2026-12-01T16:24:57.699Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        },
+        "feedback": {
+          "desktop": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-feedback-desktop.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/feedback/",
+            "width": 1440,
+            "height": 1854,
+            "sha256": "71cec8fedcc520075500389fdb258c70651a1fc13a659c3131615652e7066706",
+            "capturedAt": "2026-12-01T16:24:02.527Z",
+            "viewport": {
+              "width": 1440,
+              "height": 900
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          },
+          "mobile": {
+            "src": "/versions/captures/dec01-hqc-chat-indexing-v2-feedback-mobile.jpg",
+            "sourceUrl": "https://733641ec.hqc-london.pages.dev/feedback/",
+            "width": 390,
+            "height": 2766,
+            "sha256": "47dd98f7bb10436057d4d79a5873ce104b6114610335296500cfc924ff2b4c79",
+            "capturedAt": "2026-12-01T16:25:00.874Z",
+            "viewport": {
+              "width": 390,
+              "height": 844
+            },
+            "method": "Ego Browser full-page capture, optional cookies rejected, browser agent overlay hidden"
+          }
+        }
+      }
     }
   ],
   "pages": [
@@ -10777,6 +10996,7 @@
     "The 6 November candidate (nov6-revisions) was captured on 2026-11-06 from its own immutable preview. Contact and End of tenancy cleaning were first captured for this version, so earlier versions show no screenshot for those pages.",
     "The 6 November copy restoration (nov6-copy-restoration) was captured on 2026-11-06. About HQC, Reviews & case studies, Privacy policy and Terms and conditions were first captured for this version, so earlier versions show no screenshot for those pages.",
     "The 11 November tracking release (nov11-live-plausible) was captured on 2026-11-11 from its own immutable preview for Homepage, Request a quote, How it works and Contact. It adds analytics only; defaultBefore and defaultAfter are unchanged.",
-    "The 1 December chat and indexing version (dec01-hqc-chat-indexing) was captured on 2026-12-01 from its own immutable preview. The chat widget loads only on the live domain after consent, so it does not appear in these captures. defaultBefore and defaultAfter are unchanged."
+    "The 1 December chat and indexing version (dec01-hqc-chat-indexing) was captured on 2026-12-01 from its own immutable preview. The chat widget loads only on the live domain after consent, so it does not appear in these captures. defaultBefore and defaultAfter are unchanged.",
+    "The final 1 December chat and indexing version (dec01-hqc-chat-indexing-v2) was captured on 2026-12-01 from its own immutable preview and supersedes dec01-hqc-chat-indexing, which is kept unchanged. The chat widget loads only on the live domain after consent, so it does not appear in these captures. defaultBefore and defaultAfter are unchanged."
   ]
 }
