@@ -18,6 +18,11 @@ export function chatStorageKey(key) {
 }
 
 const WITHDRAWN_KEY = 'hqc:chat-withdrawn';
+// Accepting again writes the same saved JSON, and browsers fire no 'storage'
+// event for an unchanged value. A same-origin channel carrying a constant
+// message (no identifiers or preferences) tells other tabs to re-read it.
+const CONSENT_CHANNEL = 'hqc:chat-consent';
+const GRANTED_MESSAGE = 'granted';
 const SHADOW_RETRY_MS = 250;
 const SHADOW_RETRY_MAX_MS = 2000;
 
@@ -136,11 +141,31 @@ export function startChatWidget({ window, document, location, localStorage, sess
     else teardownInPlace();
   };
 
+  // Another tab changed, or re-saved, the shared preferences. Read-only:
+  // this tab's in-page copy may be stale, so only the stored value counts.
+  const onSharedChange = () => {
+    if (storedGrant()) {
+      const wasTornDown = tornDown;
+      liftWithdrawal();
+      if (wasTornDown) { location.reload(); return; }
+    }
+    sync(storedConsent());
+  };
+
+  let channel = null;
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      channel = new window.BroadcastChannel(CONSENT_CHANNEL);
+      channel.onmessage = (event) => { if (event.data === GRANTED_MESSAGE) onSharedChange(); };
+    }
+  } catch { channel = null; }
+
   // An explicit choice made in this tab (CookiePreferences notifies on page
   // load before this module listens, so every notification here is a choice).
   window.addEventListener('hqc:cookie-preferences-updated', () => {
     if (pageSaysOn() && storedGrant()) {
       // Saved successfully: a failed save leaves every category off in the page.
+      try { channel?.postMessage(GRANTED_MESSAGE); } catch { /* Other tabs catch up on navigation. */ }
       const wasTornDown = tornDown;
       liftWithdrawal();
       if (wasTornDown) { location.reload(); return; }
@@ -151,16 +176,8 @@ export function startChatWidget({ window, document, location, localStorage, sess
     sync(false, { durable });
   });
 
-  // Another tab changed the shared preferences. Read-only: this tab's
-  // in-page copy may be stale, so only the stored value counts here.
   window.addEventListener('storage', (event) => {
-    if (event.key !== PREFERENCE_KEY && event.key !== null) return;
-    if (storedGrant()) {
-      const wasTornDown = tornDown;
-      liftWithdrawal();
-      if (wasTornDown) { location.reload(); return; }
-    }
-    sync(storedConsent());
+    if (event.key === PREFERENCE_KEY || event.key === null) onSharedChange();
   });
 
   // Page load: read-only.

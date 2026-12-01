@@ -291,3 +291,174 @@ test('phones keep the launcher and hide only the automatic welcome card', async 
   const layout = await readFile(new URL('../src/layouts/Layout.astro', import.meta.url), 'utf8');
   assert.match(layout, /<ChatWidget \/>/);
 });
+
+// ---------------------------------------------------------------------------
+// Two tabs running the real CookiePreferences.astro handlers, with browser
+// storage semantics: a 'storage' event reaches other tabs only when a value
+// actually changes, and never the tab that wrote it. Cross-tab messages use
+// Node's real BroadcastChannel.
+// ---------------------------------------------------------------------------
+import vm from 'node:vm';
+
+const bannerScript = (await readFile(new URL('../src/components/CookiePreferences.astro', import.meta.url), 'utf8'))
+  .match(/<script is:inline>([\s\S]*?)<\/script>/)[1];
+
+class SharedLocalStorage {
+  constructor(entries = {}) { this.map = new Map(Object.entries(entries)); this.tabs = new Set(); this.failWrites = false; this.failRemoves = false; }
+  view(tab) {
+    const shared = this;
+    this.tabs.add(tab);
+    return {
+      get length() { return shared.map.size; },
+      key: (i) => [...shared.map.keys()][i] ?? null,
+      getItem: (k) => (shared.map.has(k) ? shared.map.get(k) : null),
+      setItem: (k, v) => {
+        if (shared.failWrites) throw new Error('QuotaExceededError');
+        const old = shared.map.has(k) ? shared.map.get(k) : null;
+        shared.map.set(k, String(v));
+        if (old !== String(v)) shared.emit(tab, k);
+      },
+      removeItem: (k) => {
+        if (shared.failRemoves) throw new Error('SecurityError');
+        if (!shared.map.has(k)) return;
+        shared.map.delete(k);
+        shared.emit(tab, k);
+      },
+    };
+  }
+  emit(from, key) {
+    for (const tab of this.tabs) {
+      if (tab === from || tab.closed) continue;
+      const event = new Event('storage');
+      event.key = key;
+      tab.window.dispatchEvent(event);
+    }
+  }
+}
+
+const channels = new Set();
+class TrackedChannel extends BroadcastChannel {
+  constructor(name) { super(name); channels.add(this); }
+}
+test.after(() => { for (const c of channels) c.close(); });
+
+class FakeElement extends EventTarget {
+  constructor(id) { super(); this.id = id; this.hidden = false; this.textContent = ''; }
+  click() { this.dispatchEvent(new Event('click')); }
+  focus() {}
+}
+class FakeInput extends FakeElement { constructor(id) { super(id); this.checked = false; } }
+class FakeDialog extends FakeElement {
+  constructor(id) { super(id); this.open = false; }
+  showModal() { this.open = true; }
+  close() { this.open = false; this.dispatchEvent(new Event('close')); }
+}
+
+function openTab(shared, session = new MemoryStorage()) {
+  const tab = { closed: false, reloads: 0 };
+  const window = new EventTarget();
+  tab.window = window;
+  const localStorage = shared.view(tab);
+  window.localStorage = localStorage;
+  window.sessionStorage = session;
+  window.BroadcastChannel = TrackedChannel;
+  window.setTimeout = (fn, ms) => setTimeout(fn, ms);
+  window.clearTimeout = (id) => clearTimeout(id);
+  const nodes = [];
+  const ids = ['hqc-cookie-banner', 'hqc-cookie-banner-status', 'hqc-cookie-dialog-status', 'hqc-cookie-accept-all', 'hqc-cookie-reject-all',
+    'hqc-cookie-manage', 'hqc-cookie-close', 'hqc-cookie-save', 'hqc-cookie-dialog-reject', 'hqc-cookie-dialog-accept'];
+  const elements = Object.fromEntries(ids.map(id => [id, new FakeElement(id)]));
+  elements['hqc-cookie-preferences'] = new FakeDialog('hqc-cookie-preferences');
+  elements['hqc-cookie-analytics'] = new FakeInput('hqc-cookie-analytics');
+  elements['hqc-cookie-advertising'] = new FakeInput('hqc-cookie-advertising');
+  const document = new EventTarget();
+  Object.assign(document, {
+    activeElement: null,
+    getElementById: (id) => elements[id] ?? null,
+    body: { appendChild: (el) => nodes.push(el) },
+    createElement: (tag) => ({ tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, remove() { nodes.splice(nodes.indexOf(this), 1); } }),
+    querySelector: (sel) => sel === 'chat-widget' ? nodes.find(n => n.tag === 'chat-widget') ?? null
+      : sel === 'script[data-hqc-chat-loader]' ? nodes.find(n => n.attrs?.['data-hqc-chat-loader'] === '') ?? null : null,
+  });
+  // CookiePreferences.astro runs first, as an inline script in the page.
+  vm.runInNewContext(bannerScript, { window, document, CustomEvent, HTMLElement: FakeElement, HTMLInputElement: FakeInput, HTMLDialogElement: FakeDialog, Element: FakeElement });
+  const location = { hostname: 'highqualityclean.co.uk', reload: () => { tab.reloads++; } };
+  startChatWidget({ window, document, location, localStorage, sessionStorage: session });
+  tab.click = (id) => elements[id].click();
+  tab.loaders = () => nodes.filter(n => n.attrs?.['data-hqc-chat-loader'] === '');
+  tab.mountWidget = () => nodes.push({ tag: 'chat-widget', attrs: {}, remove() { nodes.splice(nodes.indexOf(this), 1); } });
+  tab.nodes = nodes;
+  tab.session = session;
+  tab.reload = () => { tab.closed = true; return openTab(shared, session); };
+  return tab;
+}
+const tick = () => new Promise(r => setTimeout(r, 30));
+const grantJson = JSON.stringify({ version: 1, necessary: true, ...all });
+
+test('real buttons: accepting again in tab B with the same saved JSON restores a withdrawn tab A', async () => {
+  const shared = new SharedLocalStorage({ [KEY]: grantJson });
+  let a = openTab(shared);
+  const b = openTab(shared);
+  assert.equal(a.loaders().length, 1);
+  // Tab A rejects while the browser refuses to change local storage at all.
+  shared.failWrites = true;
+  shared.failRemoves = true;
+  a.click('hqc-cookie-reject-all');
+  assert.equal(a.reloads, 1, 'tab A reloads with its tab marker set');
+  a = a.reload();
+  assert.equal(shared.map.get(KEY), grantJson, 'the stale grant is still stored');
+  assert.equal(a.loaders().length, 0, 'the reloaded tab stays off');
+  // Storage works again; tab B clicks Accept All, writing identical JSON.
+  shared.failWrites = false;
+  shared.failRemoves = false;
+  let storageEvents = 0;
+  a.window.addEventListener('storage', () => storageEvents++);
+  b.click('hqc-cookie-accept-all');
+  await tick();
+  assert.equal(storageEvents, 0, 'no storage event for an unchanged value');
+  assert.equal(a.loaders().length, 1, 'tab A loads after the channel message');
+  assert.equal(a.session.getItem('hqc:chat-withdrawn'), null);
+});
+
+test('real buttons: same-value acceptance in tab B reloads a torn-down tab A cleanly', async () => {
+  const shared = new SharedLocalStorage({ [KEY]: grantJson });
+  const sessionA = new MemoryStorage();
+  const a = openTab(shared, sessionA);
+  const b = openTab(shared);
+  a.mountWidget();
+  shared.failWrites = true;
+  shared.failRemoves = true;
+  sessionA.failWrites = true;
+  a.click('hqc-cookie-reject-all');
+  assert.equal(a.reloads, 0);
+  assert.equal(a.nodes.length, 0, 'tab A removed the widget in place');
+  shared.failWrites = false;
+  shared.failRemoves = false;
+  sessionA.failWrites = false;
+  b.click('hqc-cookie-accept-all');
+  await tick();
+  assert.equal(a.reloads, 1, 'tab A reloads to start the widget cleanly');
+  assert.equal(a.reload().loaders().length, 1);
+});
+
+test('real buttons: an unsaved acceptance sends no channel message', async () => {
+  const shared = new SharedLocalStorage({ [KEY]: JSON.stringify({ version: 1, necessary: true, ...none }) });
+  const a = openTab(shared);
+  const b = openTab(shared);
+  shared.failWrites = true;
+  b.click('hqc-cookie-accept-all');
+  await tick();
+  assert.equal(a.loaders().length, 0);
+  assert.equal(b.loaders().length, 0);
+});
+
+test('real buttons: withdrawing in tab B reloads tab A and writes nothing from tab A', async () => {
+  const shared = new SharedLocalStorage({ [KEY]: grantJson });
+  const a = openTab(shared);
+  const b = openTab(shared);
+  b.click('hqc-cookie-reject-all');
+  const saved = shared.map.get(KEY);
+  await tick();
+  assert.equal(a.reloads, 1);
+  assert.equal(shared.map.get(KEY), saved);
+});
