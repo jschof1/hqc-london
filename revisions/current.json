@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "baseline": "9b39063163d948ab3d6969fc8e45056c872eab4c",
-  "request": "Append the PR 19 integration preview and paired capture evidence, 1 December 2026.",
+  "baseline": "97ea68fe71366dd3a17639df449c60eecd01e336",
+  "request": "Append the 1 December chat widget and indexing preview (PR 20) with paired desktop and mobile capture evidence.",
   "requirements": [
     {
-      "id": "R01_ROOM_INTEGRATION",
-      "text": "Register the exact immutable preview and paired captures while preserving the previous version and discussion history."
+      "id": "R01_ROOM_CHAT_INDEXING",
+      "text": "Register the exact immutable preview and paired captures while preserving previous versions and discussion history."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Plan the capture publication."
@@ -20,136 +20,136 @@
     {
       "path": "tools/photo-review/public/versions/manifest.json",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261201-pr19-integration.json",
+      "path": "tools/photo-review/evidence/version-captures-20261201-chat-indexing.json",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-home-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-home-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-home-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-home-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-quote-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-quote-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-quote-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-quote-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-contact-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-contact-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-contact-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-contact-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-discount-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-reviews-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-discount-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-reviews-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-feedback-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-privacy-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-feedback-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-privacy-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-privacy-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-discount-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-privacy-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-discount-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-reviews-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-feedback-desktop.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-reviews-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-feedback-mobile.jpg",
       "requirements": [
-        "R01_ROOM_INTEGRATION"
+        "R01_ROOM_CHAT_INDEXING"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     }
   ],
   "preserve": [
-    "Preserve previous versions, captures, discussion and photo selections."
+    "Preserve all earlier versions, captures, comments, photo selections, defaultBefore and defaultAfter."
   ],
   "verification": [
-    "Validate scope and local capture hashes and dimensions. Verify the protected hosted manifest and every new capture."
+    "Run check-version-captures and version-review tests; deploy only the review Worker with --keep-vars; read back /versions/ manifest."
   ]
 }
