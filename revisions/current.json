@@ -1,59 +1,155 @@
 {
   "schemaVersion": 1,
-  "baseline": "f331aeabf6ca90a605249327639ef194eee759c6",
-  "request": "Append the 1 December website preview with desktop and mobile Reviews captures for the AI imagery statement agreed by Pedro and Jack. Private source: 30 November personal WhatsApp.",
+  "baseline": "9b39063163d948ab3d6969fc8e45056c872eab4c",
+  "request": "Append the PR 19 integration preview and paired capture evidence, 1 December 2026.",
   "requirements": [
     {
-      "id": "N30_ROOM_V2",
-      "text": "Append dec01-hqc-reviews-imagery and preserve previous versions and review data."
+      "id": "R01_ROOM_INTEGRATION",
+      "text": "Register the exact immutable preview and paired captures while preserving the previous version and discussion history."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "N30_ROOM_V2"
+        "R01_ROOM_INTEGRATION"
       ],
       "allowDelete": false,
-      "reason": "Planning-only freeze."
+      "reason": "Plan the capture publication."
     },
     {
       "path": "tools/photo-review/public/versions/manifest.json",
       "requirements": [
-        "N30_ROOM_V2"
+        "R01_ROOM_INTEGRATION"
       ],
       "allowDelete": false,
-      "reason": "Version capture evidence."
+      "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261201-reviews-imagery.json",
+      "path": "tools/photo-review/evidence/version-captures-20261201-pr19-integration.json",
       "requirements": [
-        "N30_ROOM_V2"
+        "R01_ROOM_INTEGRATION"
       ],
       "allowDelete": false,
-      "reason": "Version capture evidence."
+      "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-reviews-imagery-reviews-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-home-desktop.jpg",
       "requirements": [
-        "N30_ROOM_V2"
+        "R01_ROOM_INTEGRATION"
       ],
       "allowDelete": false,
-      "reason": "Version capture evidence."
+      "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-reviews-imagery-reviews-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-home-mobile.jpg",
       "requirements": [
-        "N30_ROOM_V2"
+        "R01_ROOM_INTEGRATION"
       ],
       "allowDelete": false,
-      "reason": "Version capture evidence."
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-quote-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-quote-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-contact-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-contact-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-discount-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-discount-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-feedback-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-feedback-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-privacy-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-privacy-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-reviews-desktop.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
+    },
+    {
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-pr19-reconciliation-reviews-mobile.jpg",
+      "requirements": [
+        "R01_ROOM_INTEGRATION"
+      ],
+      "allowDelete": false,
+      "reason": "Commit the appended capture evidence."
     }
   ],
   "preserve": [
-    "Earlier versions, captures, comments and photo selections."
+    "Preserve previous versions, captures, discussion and photo selections."
   ],
   "verification": [
-    "Room scope check, version-review tests, capture hash check and hosted readback."
+    "Validate scope and local capture hashes and dimensions. Verify the protected hosted manifest and every new capture."
   ]
 }
