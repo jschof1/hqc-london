@@ -5,9 +5,8 @@
   "description": "High Quality Cleaning London website with Astro and Tailwind CSS",
   "scripts": {
     "dev": "astro dev",
-    "build": "npm run check:revision && astro build && node scripts/inject-location-sitemap.mjs",
-    "test:forms": "node scripts/verify-form-routing.mjs && node --test scripts/verify-form-submission.test.mjs && node --test scripts/verify-form-worker.test.mjs",
-    "test:analytics": "node --test scripts/verify-posthog.test.mjs",
+    "build": "npm run check:revision && node scripts/check-phase8-release.mjs && astro build && node scripts/inject-location-sitemap.mjs",
+    "test:forms": "node scripts/verify-form-routing.mjs && node scripts/test-form-handlers.mjs && node --test scripts/verify-form-submission.test.mjs && node --test scripts/verify-form-worker.test.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "generate:all": "node scripts/generate-area-pages.js all",
@@ -15,10 +14,15 @@
     "list": "node scripts/generate-area-pages.js list",
     "validate": "node scripts/generate-area-pages.js validate",
     "help": "node scripts/generate-area-pages.js",
+    "test:forms:runtime": "node scripts/test-form-handlers.mjs",
+    "test:phase8:browser": "node scripts/test-phase8-browser.mjs",
+    "audit:phase8:seo": "node scripts/audit-phase8-seo.mjs",
+    "test:analytics": "node --test scripts/verify-phase8-analytics.test.mjs scripts/verify-posthog.test.mjs",
+    "test:analytics:browser": "node scripts/test-analytics.mjs",
     "check:revision": "node tools/client-revisions/check.mjs",
     "check:revision:scope": "node tools/client-revisions/check.mjs --scope",
     "test:revisions": "node --test tools/client-revisions/check.test.mjs",
-    "build:review": "npm run check:revision:scope && astro build && node scripts/inject-location-sitemap.mjs"
+    "build:review": "npm run check:revision:scope && node scripts/check-phase8-release.mjs && astro build && node scripts/inject-location-sitemap.mjs"
   },
   "keywords": [
     "astro",
@@ -54,6 +58,8 @@
     "output": "areas"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "axe-core": "^4.13.0",
     "esbuild": "0.25.10",
     "miniflare": "4.20250906.2"
   }

@@ -12,9 +12,9 @@ not ok 1 - HTTP 200 with application rejection must return 502, never form succe
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
-    
+
     200 !== 502
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected: 502

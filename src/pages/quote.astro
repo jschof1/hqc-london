@@ -390,8 +390,12 @@ const propertyTypes = [
 
       const formData = new FormData(form);
       const data = Object.fromEntries(formData.entries());
+      
+      data.source = 'website_detailed_quote_page';
+      data.timestamp = new Date().toISOString();
 
       try {
+        window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'quote-multi-step-form', stage: 'attempted' } }));
         const response = await fetch('/api/quote/', {
           method: 'POST',
           headers: {
@@ -401,29 +405,27 @@ const propertyTypes = [
         });
 
         const result = await response.json().catch(() => null);
-        if (!response.ok || result?.ok !== true) throw new Error('Submission failed');
-        if (result.preview === true) {
-          alert('This preview does not send enquiries. Your form was not sent.');
+        if (response.ok && result?.preview === true) {
+          window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'quote-multi-step-form', stage: 'preview' } }));
+          alert('This preview does not send enquiries. Nothing was sent.');
           submitBtn.disabled = false;
           submitBtn.innerHTML = 'Get My Bespoke Quote';
           return;
         }
-
-        if (result.ok === true) {
-          window.posthog?.capture('quote_submitted', {
-            quote_flow: 'detailed',
-            service: data.service,
-            frequency: data.frequency,
-            property_type: data.property_type,
-          });
+        if (response.ok && result?.ok === true) {
+          window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'quote-multi-step-form', stage: 'receipt' } }));
           steps.forEach(s => s.classList.add('hidden'));
           navContainer.classList.add('hidden');
           progressContainer.classList.add('hidden');
           successStep.classList.remove('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          throw new Error('Submission failed');
         }
       } catch (error) {
-        alert('We could not confirm receipt. Please call 0208 870 3925 before submitting again.');
+        window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'quote-multi-step-form', stage: 'error' } }));
+        console.error('Error submitting quote:', error);
+        alert('Something went wrong. Please try again or call us directly at 020 8870 3925.');
         submitBtn.disabled = false;
         submitBtn.innerHTML = 'Get My Bespoke Quote';
       }

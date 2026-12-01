@@ -44,7 +44,9 @@ async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test'
       'import.meta.env.PUBLIC_POSTHOG_HOST': JSON.stringify('https://eu.i.posthog.com'),
     },
   });
+  class HTMLFormElement {}
   vm.runInNewContext(code, {
+    HTMLFormElement,
     window, document, location,
     loadPostHog: async () => { imports++; if (delayed) await hold; if (fail) throw new Error('blocked'); return { default: sdk }; },
   });
@@ -54,7 +56,7 @@ async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test'
     window.dispatchEvent(new Event('hqc:cookie-preferences-updated'));
     await settle();
   };
-  return { window, document, location, sdk, captures, consent, release, settle,
+  return { window, document, location, HTMLFormElement, sdk, captures, consent, release, settle,
     get imports() { return imports; }, get initializes() { return initializes; }, get options() { return options; } };
 }
 
@@ -124,18 +126,29 @@ test('navigation records one pageview per path and custom actions are not duplic
   b.document.dispatchEvent(new Event('astro:page-load'));
   b.window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'phone_click', href: 'tel:123' } }));
   b.window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'enquiry_route_selected', route: 'commercial' } }));
-  assert.deepEqual(b.captures.map(e => e.event), ['$pageview', '$pageview', 'phone_click']);
+  assert.deepEqual(b.captures.map(e => e.event), ['$pageview', '$pageview', 'phone_click', 'enquiry_route_selected']);
 });
 
-test('HQC previews are labelled; localhost, other clients and missing configuration stay disabled', async () => {
-  const preview = await browser({ hostname: 'analytics-check.hqc-london.pages.dev' });
-  await preview.consent(true);
-  assert.equal(preview.captures[0].properties.site_environment, 'preview');
-  for (const options of [{ hostname: 'localhost' }, { hostname: 'other-client.pages.dev' }, { token: '' }]) {
+test('previews, localhost, other clients and missing configuration stay disabled', async () => {
+  for (const options of [{ hostname: 'analytics-check.hqc-london.pages.dev' }, { hostname: 'localhost' }, { hostname: 'other-client.pages.dev' }, { token: '' }]) {
     const b = await browser(options);
     await b.consent(true);
     assert.equal(b.imports, 0);
   }
+});
+
+test('one receipt per attempt and no conversion for previews or withdrawn consent', async () => {
+  const b = await browser();
+  const form = new b.HTMLFormElement();
+  form.id = 'contact-form';
+  const stage = value => b.window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { form, stage: value } }));
+  await b.consent(true);
+  for (const value of ['attempted', 'preview', 'receipt', 'attempted', 'error', 'receipt', 'attempted', 'receipt', 'receipt']) stage(value);
+  stage('attempted');
+  await b.consent(false);
+  await b.consent(true);
+  stage('receipt');
+  assert.deepEqual(b.captures.map(e => e.event), ['$pageview', 'contact_form_submitted', '$pageview']);
 });
 
 test('an unavailable SDK fails quietly without creating events', async () => {
@@ -143,4 +156,24 @@ test('an unavailable SDK fails quietly without creating events', async () => {
   await b.consent(true);
   assert.equal(b.captures.length, 0);
   assert.equal(b.initializes, 0);
+});
+
+
+test('candidate CTA controls emit each existing named click once', async () => {
+  const b = await browser();
+  const click = (name, href) => {
+    const link = Object.assign(new URL(href), {dataset: {track: name}});
+    const event = new Event('click');
+    Object.defineProperty(event, 'target', {value: {closest: selector => selector === 'a' ? link : null}});
+    b.document.dispatchEvent(event);
+  };
+  click('find_my_service', 'https://highqualityclean.co.uk/#find-my-service');
+  await b.consent(true);
+  for (const [name, path] of [['find_my_service', '/#find-my-service'], ['request_quote', '/request-a-quote/'], ['primary_cta', '/request-a-quote/'], ['secondary_cta', '/contact/']]) {
+    const href = 'https://highqualityclean.co.uk' + path;
+    click(name, href);
+    click(name, href);
+    b.window.dispatchEvent(new CustomEvent('hqc:conversion', {detail: {event: name}}));
+  }
+  assert.deepEqual(b.captures.map(e => e.event), ['$pageview', 'find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
 });

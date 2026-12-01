@@ -1,4 +1,8 @@
 ---
+import { cardLibrary, type CardImageId } from '../data/card-imagery';
+
+// Illustrative library images, one per card (Jack, 11 Nov 2026: image-led homepage).
+const railImages: CardImageId[] = ['r-viewing-ready', 'p-report-photo', 'p-postcode', 'r-checklist-home', 'k-media'];
 const proofPoints = [
   {
     number: '01',
@@ -37,30 +41,32 @@ const proofPoints = [
   <div class="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
     <div class="grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
       <div class="max-w-3xl">
-        <p class="section-kicker">Confidence before commitment</p>
+        <p class="section-kicker hm-kicker-line" data-reveal="fade">Confidence before commitment</p>
         <h2 id="trust-rail-title" class="section-title">A clear standard from the first conversation.</h2>
-        <p class="mt-6 text-lg leading-8 text-slate">Good cleaning starts long before the visit. Move through the checks that keep the right service, scope and handover in view.</p>
+        <p class="mt-6 text-lg leading-8 text-slate" data-reveal style="--d: 200ms">Good cleaning starts long before the visit. Move through the checks that keep the right service, scope and handover in view.</p>
       </div>
-      <div class="flex items-center gap-3" aria-label="Proof rail controls">
+      <div class="flex items-center gap-3" aria-label="Proof rail controls" data-reveal="fade" style="--d: 300ms">
         <button type="button" class="trust-rail-control" data-trust-prev aria-label="Show previous proof point">←</button>
         <button type="button" class="trust-rail-control" data-trust-next aria-label="Show next proof point">→</button>
       </div>
     </div>
 
-    <div class="trust-rail mt-12" data-trust-rail tabindex="0" aria-label="How HQC builds confidence before a clean">
+    <div class="trust-rail mt-12" data-trust-rail tabindex="0" aria-label="How HQC builds confidence before a clean" data-stagger="90" data-stagger-type="right" data-stagger-together>
       {proofPoints.map((point, index) => (
         <article class:list={['trust-rail-card', index === 0 && 'trust-rail-card-featured']}>
-          <span class="font-serif text-5xl text-copper">{point.number}</span>
-          <h3 class="mt-16 font-serif text-3xl font-medium leading-[1.02] text-midnight">{point.title}</h3>
+          <span class="trust-rail-media"><img src={cardLibrary[railImages[index]].src} alt={cardLibrary[railImages[index]].alt} loading="lazy" decoding="async" width="1200" height="900" draggable="false" /></span>
+          <span class:list={['mt-6 font-serif text-4xl', index === 0 ? 'text-copper' : 'text-copper-ink']}>{point.number}</span>
+          <h3 class="mt-4 font-serif text-[1.6rem] font-medium leading-[1.1] text-midnight">{point.title}</h3>
           <p class="mt-5 leading-7 text-slate">{point.copy}</p>
-          <p class="mt-auto border-t border-midnight/10 pt-5 text-xs font-bold uppercase tracking-[.16em] text-midnight/60">{point.detail}</p>
+          <p class="mt-auto border-t border-midnight/10 pt-5 text-xs font-bold uppercase tracking-[.16em] text-slate">{point.detail}</p>
         </article>
       ))}
     </div>
+    <div class="trust-rail-progress" aria-hidden="true"><span data-trust-progress></span></div>
 
     <div class="mt-8 flex flex-col justify-between gap-4 border-t border-midnight/10 pt-6 sm:flex-row sm:items-center">
       <p class="max-w-2xl text-sm leading-6 text-slate">Evidence is more useful when it is specific. Client names, reviews and logos are added only when their publication is approved.</p>
-      <a href="/reviews-case-studies/" class="font-bold text-midnight no-underline hover:text-copper">View project evidence <span aria-hidden="true">→</span></a>
+      <a href="/reviews-case-studies/" class="hm-cta-link shrink-0">View project evidence <span class="hm-cta-chip" aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -83,6 +89,7 @@ const proofPoints = [
   .trust-rail-card {
     display: flex;
     min-height: 25rem;
+    overflow: hidden;
     flex-direction: column;
     scroll-snap-align: start;
     border: 1px solid rgb(14 42 49 / .11);
@@ -91,6 +98,15 @@ const proofPoints = [
     padding: 1.75rem;
     transition: transform 300ms ease, border-color 300ms ease, background-color 300ms ease, box-shadow 300ms ease;
   }
+
+  .trust-rail-media {
+    display: block;
+    margin: -1.75rem -1.75rem 0;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+  }
+  .trust-rail-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 900ms cubic-bezier(.22, 1, .36, 1); -webkit-user-drag: none; }
+  .trust-rail-card:hover .trust-rail-media img { transform: scale(1.05); }
 
   .trust-rail-card:hover {
     transform: translateY(-0.35rem);
@@ -103,6 +119,8 @@ const proofPoints = [
     border-color: var(--color-midnight);
     background: var(--color-midnight);
   }
+
+  .trust-rail-card-featured:hover { background: var(--color-midnight); }
 
   .trust-rail-card-featured h3 { color: white; }
   .trust-rail-card-featured p { color: rgb(255 255 255 / .72); }
@@ -124,13 +142,41 @@ const proofPoints = [
 
   .trust-rail-control:hover { border-color: var(--color-copper); background: var(--color-copper); }
 
+  .trust-rail-control[aria-disabled='true'] { opacity: .35; cursor: default; }
+  .trust-rail-control[aria-disabled='true']:hover { border-color: rgb(14 42 49 / .2); background: white; }
+
+  .trust-rail.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+  @media (hover: hover) and (pointer: fine) { .trust-rail { cursor: grab; } }
+
+  .trust-rail-progress {
+    position: relative;
+    height: 2px;
+    margin-top: 1.25rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: rgb(14 42 49 / .1);
+  }
+
+  .trust-rail-progress span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-copper);
+    transform: scaleX(var(--rail, .25));
+    transform-origin: 0 50%;
+    transition: transform 200ms ease-out;
+  }
+
   @media (min-width: 1024px) {
-    .trust-rail { grid-auto-columns: minmax(20rem, 25%); }
+    /* About 3.4 cards in view, so the cut card shows the rail continues. */
+    .trust-rail { grid-auto-columns: max(20rem, 28.5%); }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .trust-rail { scroll-behavior: auto; }
+    .trust-rail-progress span { transition: none; }
     .trust-rail-card, .trust-rail-control { transition: none; }
+    .trust-rail-media img { transition: none; }
+    .trust-rail-card:hover .trust-rail-media img { transform: none; }
   }
 </style>
 
@@ -139,15 +185,78 @@ const proofPoints = [
   const previous = document.querySelector<HTMLButtonElement>('[data-trust-prev]');
   const next = document.querySelector<HTMLButtonElement>('[data-trust-next]');
 
+  const scrollMode = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+
   const scrollRail = (direction: 1 | -1) => {
     if (!rail) return;
     const firstCard = rail.querySelector<HTMLElement>('.trust-rail-card');
     const distance = firstCard ? firstCard.offsetWidth + 16 : rail.clientWidth * 0.8;
-    rail.scrollBy({ left: distance * direction, behavior: 'smooth' });
+    rail.scrollBy({ left: distance * direction, behavior: scrollMode() });
   };
 
   previous?.addEventListener('click', () => scrollRail(-1));
   next?.addEventListener('click', () => scrollRail(1));
+
+  // Presentation only (10 Nov 2026): progress indicator, control state and mouse drag.
+  const progress = document.querySelector<HTMLElement>('[data-trust-progress]');
+  const syncRail = () => {
+    if (!rail) return;
+    const max = rail.scrollWidth - rail.clientWidth;
+    const ratio = max > 0 ? rail.scrollLeft / max : 1;
+    const visible = rail.scrollWidth > 0 ? rail.clientWidth / rail.scrollWidth : 1;
+    progress?.style.setProperty('--rail', String(Math.min(1, visible + (1 - visible) * ratio)));
+    // aria-disabled, not disabled: a focused button must keep focus at the end of the rail.
+    const controls = previous?.parentElement;
+    if (controls) controls.hidden = max < 8;
+    previous?.setAttribute('aria-disabled', String(rail.scrollLeft <= 2));
+    next?.setAttribute('aria-disabled', String(rail.scrollLeft >= max - 2));
+  };
+  rail?.addEventListener('scroll', syncRail, { passive: true });
+  addEventListener('resize', syncRail, { passive: true });
+  syncRail();
+
+  if (rail && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let startX = 0;
+    let startLeft = 0;
+    let moved = false;
+    let pointerId: number | null = null;
+    rail.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startLeft = rail.scrollLeft;
+      moved = false;
+    });
+    rail.addEventListener('pointermove', (event) => {
+      if (pointerId !== event.pointerId) return;
+      const delta = event.clientX - startX;
+      if (!moved && Math.abs(delta) < 6) return;
+      if (!moved) {
+        moved = true;
+        rail.classList.add('is-dragging');
+        rail.setPointerCapture(event.pointerId);
+      }
+      rail.scrollLeft = startLeft - delta;
+    });
+    const release = (event: PointerEvent) => {
+      if (pointerId !== event.pointerId) return;
+      pointerId = null;
+      if (!moved) return;
+      rail.classList.remove('is-dragging');
+      const firstCard = rail.querySelector<HTMLElement>('.trust-rail-card');
+      const width = firstCard ? firstCard.offsetWidth + 16 : rail.clientWidth;
+      rail.scrollTo({ left: Math.round(rail.scrollLeft / width) * width, behavior: scrollMode() });
+    };
+    rail.addEventListener('pointerup', release);
+    rail.addEventListener('pointercancel', release);
+    rail.addEventListener('click', (event) => {
+      if (moved) {
+        event.preventDefault();
+        event.stopPropagation();
+        moved = false;
+      }
+    }, true);
+  }
 
   rail?.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft') {

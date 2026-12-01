@@ -205,6 +205,7 @@ const description = "Claim your exclusive 30% introductory rate for High Quality
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitBtn?.disabled) return;
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -215,8 +216,12 @@ const description = "Claim your exclusive 30% introductory rate for High Quality
       const data = Object.fromEntries(formData.entries());
 
       data.type = normalizeDiscountType(data.type);
+      data.source = 'discount_page';
+      data.tag = 'discount offer';
+      data.timestamp = new Date().toISOString();
 
       try {
+        window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'discount-form', stage: 'attempted' } }));
         const response = await fetch('/api/discount/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -224,23 +229,24 @@ const description = "Claim your exclusive 30% introductory rate for High Quality
         });
 
         const result = await response.json().catch(() => null);
-        if (!response.ok || result?.ok !== true) throw new Error('Submission failed');
-        if (result.preview === true) {
-          alert('This preview does not send enquiries. Your form was not sent.');
+        if (response.ok && result?.preview === true) {
+          window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'discount-form', stage: 'preview' } }));
+          alert('This preview does not send enquiries. Nothing was sent.');
           submitBtn.disabled = false;
-          submitBtn.innerHTML = 'Claim My 30% Rate <i class="fas fa-arrow-right text-sm"></i>';
+          submitBtn.innerHTML = 'Claim My 30% Rate';
           return;
         }
-
-        if (result.ok === true) {
-          window.posthog?.capture('discount_claim_submitted', {
-            service_type: data.type,
-          });
+        if (response.ok && result?.ok === true) {
+          window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'discount-form', stage: 'receipt' } }));
           formContent.classList.add('hidden');
           successContent.classList.remove('hidden');
+        } else {
+          throw new Error('Submission failed');
         }
       } catch (error) {
-        alert('We could not confirm receipt. Please call 0208 870 3925 before submitting again.');
+        window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'discount-form', stage: 'error' } }));
+        console.error('Error submitting discount request:', error);
+        alert('Something went wrong. Please try again or call us directly at 020 8870 3925.');
 
         if (submitBtn) {
           submitBtn.disabled = false;

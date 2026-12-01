@@ -1,10 +1,8 @@
 ---
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
-import ConversionPrompt from '../components/ConversionPrompt.astro';
 import CookiePreferences from '../components/CookiePreferences.astro';
 import PostHog from '../components/PostHog.astro';
-import Plausible from '../components/Plausible.astro';
 
 import { Schema } from 'astro-seo-schema';
 
@@ -34,7 +32,7 @@ const canonicalPath = Astro.url?.pathname
   : '/';
 const canonicalUrl = new URL(canonicalPath, baseUrl).href;
 const isPagesPreviewBuild = process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH !== 'main';
-const isPreviewHost = isPagesPreviewBuild || Astro.url.hostname.endsWith('.pages.dev') || ['localhost', '127.0.0.1', '::1'].includes(Astro.url.hostname);
+const isPreviewHost = isPagesPreviewBuild || !['highqualityclean.co.uk', 'www.highqualityclean.co.uk'].includes(Astro.url.hostname);
 const effectiveRobots = isPreviewHost ? 'noindex, nofollow, noarchive' : robots;
 const defaultImage = `${baseUrl}/images/luxury-home/hyde-park-apartment.webp`;
 const serviceAreaNames = ['London', 'Central London', 'West London', 'South West London', 'North London', 'East London'];
@@ -57,7 +55,7 @@ const organizationNode = {
   url: baseUrl,
   description,
   image: defaultImage,
-  logo: `${baseUrl}/favicon.ico`,
+  logo: `${baseUrl}/images/brand/hqc-logo-horizontal-flat-gold.png`,
   email: 'sales@highqualityclean.co.uk',
   telephone: '+44 20 8870 3925',
   priceRange: '££',
@@ -173,7 +171,11 @@ const schemaItem = {
     <meta name="bingbot" content={effectiveRobots} />
     <meta name="yandexbot" content={effectiveRobots} />
     <meta name="google" content="notranslate" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="sitemap" href="/sitemap-0.xml" />
     <meta property="og:type" content="website" />
@@ -189,35 +191,45 @@ const schemaItem = {
     <meta name="twitter:image" content={defaultImage} />
     <title>{title}</title>
     <PostHog />
-    <Plausible />
     <script is:inline>
-      // Retain first-touch campaign context in this browser session only. Quote submissions
-      // read it later; this script does not send it to any third party.
+      // Capture attribution only after analytics consent. The quote form reads it
+      // from this tab's session storage when preparing an enquiry.
       (() => {
-        try {
-          const storageKey = 'hqc:attribution';
-          const currentUrl = new URL(window.location.href);
-          const existing = JSON.parse(window.sessionStorage.getItem(storageKey) || '{}');
-          const initialUtm = Object.fromEntries(
-            Array.from(currentUrl.searchParams.entries()).filter(([key]) => key.startsWith('utm_'))
-          );
-          const isExternalReferrer = (() => {
-            if (!document.referrer) return false;
-            try {
-              return new URL(document.referrer).origin !== currentUrl.origin;
-            } catch {
-              return false;
+        const preferenceKey = 'hqc:cookie-preferences:v1';
+        const storageKey = 'hqc:attribution';
+        const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
+        const applyAttributionConsent = () => {
+          try {
+            const preferences = JSON.parse(window.localStorage.getItem(preferenceKey) || 'null');
+            if (preferences?.version !== 1 || preferences.analytics !== true) {
+              window.sessionStorage.removeItem(storageKey);
+              return;
             }
-          })();
-
-          window.sessionStorage.setItem(storageKey, JSON.stringify({
-            landingPage: existing.landingPage || currentUrl.href,
-            referrer: existing.referrer || (isExternalReferrer ? document.referrer : ''),
-            utm: existing.utm || initialUtm
-          }));
-        } catch {
-          // Storage can be unavailable in privacy-restricted contexts; quote context remains optional.
-        }
+            if (window.sessionStorage.getItem(storageKey)) return;
+            const landing = new URL(window.location.href);
+            const utm = {};
+            for (const key of campaignKeys) {
+              const value = landing.searchParams.get(key)?.trim().slice(0, 120);
+              if (value) utm[key] = value;
+            }
+            let referrer = '';
+            try {
+              const source = new URL(document.referrer);
+              if (source.origin !== landing.origin && ['http:', 'https:'].includes(source.protocol)) referrer = source.origin;
+            } catch { /* No external referrer. */ }
+            window.sessionStorage.setItem(storageKey, JSON.stringify({
+              landingPage: landing.origin + landing.pathname, referrer, utm
+            }));
+          } catch {
+            // Attribution is optional when storage is unavailable or invalid.
+            try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage is unavailable. */ }
+          }
+        };
+        window.addEventListener('hqc:cookie-preferences-updated', applyAttributionConsent);
+        window.addEventListener('storage', event => {
+          if (event.key === preferenceKey || event.key === null) applyAttributionConsent();
+        });
+        applyAttributionConsent();
       })();
     </script>
     <!-- Fonts -->
@@ -231,29 +243,10 @@ const schemaItem = {
   </head>
   <body class="bg-porcelain text-ink antialiased">
     <slot />
-    <ConversionPrompt />
     <Footer />
-    <CookiePreferences allowAnalytics={!isPreviewHost} />
+    <CookiePreferences />
     <script src="/src/scripts/main.js"></script>
     <!-- The LeadConnector chat widget stays off until its attribution cookies and withdrawal controls are verified. -->
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      window.addEventListener('hqc:conversion', function(event) {
-        const detail = event.detail || {};
-        window.dataLayer.push(detail);
-        if (window.hqcCookiePreferences?.analytics && window.umami && typeof window.umami.track === 'function' && detail.event) {
-          window.umami.track(detail.event, detail);
-        }
-      });
-      document.addEventListener('click', function(event) {
-        const link = event.target.closest('a[data-track], a[href^="tel:"], a[href*="wa.me"]');
-        if (!link) return;
-        const href = link.getAttribute('href') || '';
-        const eventName = link.dataset.track || (href.startsWith('tel:') ? 'phone_click' : 'whatsapp_click');
-        window.dispatchEvent(new CustomEvent('hqc:conversion', {
-          detail: { event: eventName, href, service: link.dataset.service || undefined }
-        }));
-      });
-    </script>
+    <script src="../scripts/analytics.js"></script>
   </body>
 </html>

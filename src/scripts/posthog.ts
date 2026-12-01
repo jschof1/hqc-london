@@ -2,7 +2,6 @@ import type { PostHog, CaptureResult } from 'posthog-js';
 
 declare global {
   interface Window {
-    posthog?: PostHog;
     hqcCookiePreferences?: { analytics: boolean };
   }
 }
@@ -11,9 +10,7 @@ const projectToken = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN;
 const apiHost = import.meta.env.PUBLIC_POSTHOG_HOST;
 const productionHosts = new Set(['highqualityclean.co.uk', 'www.highqualityclean.co.uk']);
 const isProduction = productionHosts.has(location.hostname);
-const isPreview = location.hostname.endsWith('.hqc-london.pages.dev') || location.hostname === 'hqc-london.pages.dev';
 const configured = Boolean(projectToken) && apiHost === 'https://eu.i.posthog.com';
-const siteEnvironment = isProduction ? 'production' : 'preview';
 const hasConsent = () => window.hqcCookiePreferences?.analytics === true;
 
 const allowedEvents = new Set([
@@ -33,7 +30,7 @@ const technicalProperties = new Set([
   '$viewport_width', '$is_identified', '$process_person_profile',
 ]);
 const categories: Record<string, Set<string>> = {
-  route: new Set(['residential', 'commercial', 'complex']),
+  route: new Set(['residential', 'property', 'commercial', 'complex']),
   quote_flow: new Set(['routed', 'detailed']),
   form_source: new Set(['areas_page', 'process_page', 'services_page', 'why_us_page', 'offer_component', 'website_form']),
   service_type: new Set(['Residential', 'Commercial', 'home', 'commercial']),
@@ -57,7 +54,7 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
     $current_url: location.origin + location.pathname,
     $pathname: location.pathname,
     $geoip_disable: true,
-    site_environment: siteEnvironment,
+    site_environment: 'production',
     tracking_version: 'hqc-posthog-v1',
   });
   event.properties = properties;
@@ -67,6 +64,8 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
 let client: PostHog | undefined;
 let loading: Promise<void> | undefined;
 let lastPage = '';
+const trackedLinks = new Set<string>();
+const trackedCtas = new Set(['find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
 
 function capturePageview() {
   if (!client || !hasConsent() || lastPage === location.pathname) return;
@@ -75,12 +74,14 @@ function capturePageview() {
 }
 
 async function applyPreferences() {
-  if (!configured || (!isProduction && !isPreview)) return;
+  if (!configured || !isProduction) return;
   if (!hasConsent()) {
     client?.opt_out_capturing();
     client?.set_config({ disable_persistence: true });
     client?.reset();
     lastPage = '';
+    pending = new WeakSet();
+    trackedLinks.clear();
     return;
   }
   if (!client) {
@@ -103,7 +104,6 @@ async function applyPreferences() {
         opt_out_capturing_by_default: true,
         before_send: sanitizeEvent,
       });
-      window.posthog = client;
     }).catch(() => {
       // Analytics failure must never prevent the visitor from sending an enquiry.
     }).finally(() => { loading = undefined; });
@@ -115,15 +115,69 @@ async function applyPreferences() {
   capturePageview();
 }
 
-// Existing consent-aware Umami/dataLayer events continue unchanged. Form
-// events already have explicit PostHog captures at their success boundaries.
+// A receipt is measured once per attempted form submission. Preview and error
+// events consume the attempt without recording a conversion.
+let pending = new WeakSet<HTMLFormElement>();
+const receiptEvents = new Map([
+  ['routed-quote-form', 'quote_submitted'],
+  ['quote-multi-step-form', 'quote_submitted'],
+  ['contact-form', 'contact_form_submitted'],
+  ['discount-form', 'discount_claim_submitted'],
+  ['feedback-form', 'feedback_submitted'],
+]);
+
+window.addEventListener('hqc:form-stage', ((event: CustomEvent) => {
+  const { id, form: source, stage } = event.detail || {};
+  const form = source || document.getElementById(id);
+  if (!(form instanceof HTMLFormElement)) return;
+  if (stage === 'attempted') {
+    if (client && hasConsent()) pending.add(form);
+    return;
+  }
+  if (!pending.delete(form) || stage !== 'receipt' || !hasConsent()) return;
+  const name = receiptEvents.get(form.id) ?? (form.hasAttribute('data-hqc-form')
+    ? (form.dataset.hqcEndpoint?.replace(/\/$/, '') === '/api/discount' ? 'discount_claim_submitted' : 'quick_form_submitted')
+    : undefined);
+  if (name) client?.capture(name);
+}) as EventListener);
+
 window.addEventListener('hqc:conversion', ((event: CustomEvent) => {
   const { event: name, ...properties } = event.detail || {};
-  if (!client || !hasConsent() || !allowedEvents.has(name)) return;
-  if (['quote_submitted', 'quick_form_submitted', 'discount_claim_submitted', 'enquiry_route_selected'].includes(name)) return;
+  if (!client || !hasConsent() || !allowedEvents.has(name) || name.endsWith('_submitted') || trackedCtas.has(name)) return;
   client.capture(name, properties);
 }) as EventListener);
+
+document.addEventListener('click', event => {
+  if (!client || !hasConsent()) return;
+  const element = event.target as Element | null;
+  const link = element?.closest?.('a');
+  const star = element?.closest?.<HTMLElement>('#rating-step [data-star]');
+  if (star) client.capture('feedback_rating_selected', { rating: star.dataset.star });
+  if (!link) return;
+  const action = link.dataset.track;
+  const name = action && trackedCtas.has(action) ? action
+    : link.id === 'google-review-link' ? 'google_review_started'
+    : link.protocol === 'tel:' ? 'phone_click'
+    : ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(link.hostname) ? 'whatsapp_click'
+    : undefined;
+  if (!name) return;
+  const key = name + ':' + link.protocol + link.host + link.pathname + link.hash;
+  if (trackedLinks.has(key)) return;
+  trackedLinks.add(key);
+  client.capture(name);
+});
+
 window.addEventListener('hqc:cookie-preferences-updated', applyPreferences);
+window.addEventListener('storage', event => {
+  if (event.key !== 'hqc:cookie-preferences:v1' && event.key !== null) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem('hqc:cookie-preferences:v1') || 'null');
+    window.hqcCookiePreferences = { analytics: saved?.version === 1 && saved.analytics === true };
+  } catch {
+    window.hqcCookiePreferences = { analytics: false };
+  }
+  void applyPreferences();
+});
 document.addEventListener('astro:page-load', capturePageview);
 window.addEventListener('popstate', capturePageview);
 void applyPreferences();

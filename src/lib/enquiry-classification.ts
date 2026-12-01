@@ -36,7 +36,7 @@ const services: readonly ServiceDefinition[] = [
     'Move In/Out Reset™', 'move-in-out', 'Move-In and Void Property Cleaning', 'void', 'move-in-void',
   ] },
   { family: 'assessment', type: 'unconfirmed', aliases: [
-    'Other residential requirement', 'Other professional requirement', 'Other Complex Requirement',
+    'Other residential requirement', 'Other property requirement', 'Other professional requirement', 'Other Complex Requirement',
     'Large or Executive Property', 'large-property', 'complex-property',
   ] },
 ];
@@ -59,6 +59,8 @@ const routedServices = new Map([
     'office', 'commercial-deep', 'communal', 'large-property', 'complex-property', 'post-construction', 'portfolio', 'multi-site',
   ].map(value => value.toLowerCase()))],
 ]);
+// Phase8 property tab submits commercial + property/agency, with these additional exact choices.
+const propertyServices = new Set(['End of Tenancy™', 'Post-Construction™', 'Other property requirement'].map(value => value.toLowerCase()));
 const residentialBuildings = new Set([
   'townhouse', 'penthouse', 'apartment', 'mews', 'mansion', 'flat', 'house', 'estate',
   'flat / apartment', 'estate / mansion',
@@ -76,7 +78,8 @@ export function websiteEnquiryTags(body: Readonly<Record<string, string>>): stri
 
   if (body.form_type === 'quote') {
     if (body.source === 'request_a_quote' && enquiryTypes.includes(body.enquiry_type)) {
-      if (routedServices.get(body.route)?.has(selected)) {
+      if (routedServices.get(body.route)?.has(selected) ||
+        (body.route === 'commercial' && body.enquiry_type === 'property' && propertyServices.has(selected))) {
         type = body.enquiry_type as EnquiryType;
       } else {
         if (body.route === 'complex') type = 'complex';

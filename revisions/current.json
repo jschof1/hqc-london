@@ -1,76 +1,99 @@
 {
   "schemaVersion": 1,
-  "baseline": "84390051b9ee589d3468e1a3dabec61a2637395c",
-  "request": "Jack, 11 November 2026: add cookieless Plausible tracking to existing live production, preserve Phase 8 hold, deploy through existing revision controls and verify site 8 events. Source: current native task, private request retained there.",
+  "baseline": "d4b5f027f64e00564e2d7a2a2805b6a1eea7150b",
+  "request": "Private independent review and launch-owner instruction, 1 December 2026. Preserve the reconciled design and routing baseline.",
   "requirements": [
     {
-      "id": "R1",
-      "text": "Record one pageview on live apex and www only, independent of optional cookie preferences; send no query strings or form values."
+      "id": "I05",
+      "text": "Restore existing PostHog CTA events on candidate controls and production Plausible goal names, with one consented provider event per interaction."
     },
     {
-      "id": "R2",
-      "text": "Use existing accepted-enquiry hooks and safe contact link clicks for standard goal names, without changing forms or destinations."
+      "id": "I06",
+      "text": "Capture first-touch attribution when Analytics is accepted on the landing page and clear it immediately when withdrawn, including stale quote fields."
     },
     {
-      "id": "R3",
-      "text": "Preserve all content, visuals, PostHog/Umami, October enquiry fixes, revision controls and Phase 8 hold; record immutable preview and captures before production."
+      "id": "I07",
+      "text": "Publish and register the exact final immutable integration review preview and protected desktop/mobile capture evidence."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "R1",
-        "R2",
-        "R3"
+        "I05"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Separate planning-only freeze for independent review findings."
+    },
+    {
+      "path": "src/scripts/posthog.ts",
+      "requirements": [
+        "I05"
+      ],
+      "allowDelete": false,
+      "reason": "Restore and deduplicate existing named CTA captures."
+    },
+    {
+      "path": "src/scripts/analytics.js",
+      "requirements": [
+        "I05"
+      ],
+      "allowDelete": false,
+      "reason": "Map compatible production events once onto existing Plausible goals."
     },
     {
       "path": "src/layouts/Layout.astro",
       "requirements": [
-        "R1"
+        "I06"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Capture first-touch attribution on consent changes and clear it on withdrawal."
     },
     {
-      "path": "src/components/Plausible.astro",
+      "path": "src/pages/request-a-quote.astro",
       "requirements": [
-        "R1",
-        "R2"
+        "I06"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Read current consent and attribution before preparing the enquiry payload."
     },
     {
-      "path": "public/hqc-plausible.js",
+      "path": "scripts/verify-posthog.test.mjs",
       "requirements": [
-        "R1",
-        "R2"
+        "I05"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Exercise named CTA mapping and deduplication."
     },
     {
-      "path": "tests/plausible.test.mjs",
+      "path": "scripts/verify-phase8-analytics.test.mjs",
       "requirements": [
-        "R1",
-        "R2"
+        "I06"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Check attribution lifecycle and consented Plausible goals."
+    },
+    {
+      "path": "POSTHOG.md",
+      "requirements": [
+        "I05"
+      ],
+      "allowDelete": false,
+      "reason": "Describe actual CTA and Plausible goal compatibility."
     },
     {
       "path": "revisions/versions.json",
       "requirements": [
-        "R3"
+        "I07"
       ],
-      "allowDelete": false
+      "allowDelete": false,
+      "reason": "Register the source-linked final immutable preview capture evidence."
     }
   ],
   "preserve": [
-    "Baseline production source 48f4776d3d78a777b84aa27c9879f7c6b7327e1f and immutable deployment https://828d0b90.hqc-london.pages.dev.",
-    "All prior accepted content, images, layout, forms, routes, integrations, review records and protected main. PRs 3 and 17 untouched."
+    "Preserve the accepted copy and design, assets, all form receipts and routing, no-send preview, isolated preview analytics, and the Phase 8 production guard."
   ],
   "verification": [
-    "Scope check, isolated browser-script tests, existing form and analytics tests, review build.",
-    "Preview capture and version registration, full revision guard, live browser two pages and read-only ClickHouse site_id 8."
+    "Run guarded forms, analytics, preview build and revision checks. Verify exact built analytics config, desktop and mobile captures, immutable preview and protected room readback."
   ]
 }

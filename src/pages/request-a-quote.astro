@@ -1,6 +1,32 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
+import MotionKit from '../components/MotionKit.astro';
+import { offeringImages } from '../data/section-imagery';
+import { isIllustrativeImage, illustrativeAlt, cardLibrary } from '../data/card-imagery';
+import '../styles/enquiry-pages.css';
+
+// Image-led round (10 Nov 2026): route cards reuse the three-offerings images.
+const complexLobby = { src: '/images/phase8-nov6/complex-b-800.webp', srcset: '/images/phase8-nov6/complex-b-800.webp 800w, /images/phase8-nov6/complex-b-1600.webp 1600w', alt: 'Cleaner mopping a shared apartment-block lobby beside a lift.' };
+const routeImages = {
+  property: offeringImages.complex,
+  commercial: offeringImages.workplace,
+  residential: offeringImages.home,
+  complex: complexLobby
+};
+// Site-wide design (11 Nov 2026): decorative library photographs for the hero and two chapters.
+// They repeat nothing written on the page, so they carry empty alt text.
+const heroPhoto = cardLibrary['g-enquiry'];
+const informationPhoto = cardLibrary['g-scope-plan'];
+const accuracyPhoto = cardLibrary['p-signoff'];
+// Second pass (11 Nov 2026): content lists drop their trailing semicolon or full stop.
+const listItem = (item: string) => item.replace(/\s*[;.]\s*$/, '');
+const routeCards = [
+  { image: routeImages.property, title: 'Property or Portfolio', items: ['property managers;', 'estate and letting agents;', 'landlords;', 'block managers;', 'developers;', 'portfolio teams.'], href: '/request-a-quote/?route=property#routed-quote-form', cta: 'Property or Portfolio Requirement' },
+  { image: routeImages.commercial, title: 'Workplace or Commercial Site', items: ['offices;', 'workplaces;', 'commercial premises;', 'recurring programmes;', 'commercial deep cleaning.'], href: '/request-a-quote/?route=commercial#routed-quote-form', cta: 'Workplace or Commercial Requirement' },
+  { image: routeImages.residential, title: 'Home', items: ['Essential Clean™;', 'Deep Clean™;', 'Move-In Reset™;', 'End of Tenancy™;', 'Post-Construction™.'], href: '/request-a-quote/?route=residential#routed-quote-form', cta: 'Home Cleaning Requirement' },
+  { image: routeImages.complex, title: 'Complex Property or Project', items: ['unusually large requirements;', 'specialist finishes;', 'multiple cleaning disciplines;', 'complex access;', 'high-value contents;', 'phased work;', 'project coordination.'], href: '/request-a-quote/?route=complex#routed-quote-form', cta: 'Complex Property or Project' }
+];
 ---
 
 <Layout
@@ -9,27 +35,39 @@ import Header from '../components/Header.astro';
   pageType="WebPage"
 >
   <Header />
-  <main class="min-h-screen bg-mist px-4 pb-20 pt-28 sm:px-6">
-    <div class="mx-auto max-w-4xl">
-      <div class="text-center">
-        <p class="text-sm font-semibold uppercase tracking-[0.22em] text-gold">Request a quote</p>
-        <h1 class="mt-4 font-serif text-4xl text-navy md:text-6xl">Tell Us What You Need the Cleaning to Achieve</h1>
-        <p class="mx-auto mt-5 max-w-2xl text-lg text-ink/70">You do not need to select the perfect service before contacting HQC. Start with the property or site, its current condition and what needs to happen next.</p>
+  <MotionKit />
+  <main class="hm-page eq-page min-h-screen bg-porcelain pt-20">
+    {/* Hero: midnight copy beside one photograph; paints at once, no reveal. */}
+    <section class="eq-hero">
+      <div class="eq-hero-copy">
+        <p class="section-kicker hm-kicker-line text-copper">Request a quote</p>
+        <h1 class="eq-hero-h1 mt-5 font-serif font-medium">Tell Us What You Need the Cleaning to Achieve</h1>
+        <p class="eq-hero-lead">You do not need to select the perfect service before contacting HQC. Start with the property or site, its current condition and what needs to happen next.</p>
       </div>
+      <figure class="eq-hero-media">
+        <img src={heroPhoto.src} alt={illustrativeAlt(heroPhoto.src, "")} width="1200" height="900" fetchpriority="high" loading="eager" decoding="async" />
+      </figure>
+    </section>
 
-      <div class="mt-10 grid gap-3 sm:grid-cols-3" role="tablist" aria-label="Enquiry type">
+    {/* Form: route tabs and the routed form in a white panel. No reveal here: the form is usable at once. */}
+    <section class="eq-form-section">
+      <div class="eq-form-wrap">
+      <div class="eq-tabs grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="tablist" aria-label="Enquiry type">
         <button id="residential-route-tab" class="route-tab rounded-xl border border-gold bg-white p-4 text-left" type="button" role="tab" data-route="residential" aria-selected="true" aria-controls="quote-route-panel" tabindex="0">
           <strong class="block text-navy">Home</strong><span class="mt-1 block text-sm text-ink/65">Essential Clean™, Deep Clean™, Move-In Reset™, End of Tenancy™ or Post-Construction™</span>
         </button>
+        <button id="property-route-tab" class="route-tab rounded-xl border border-gold/30 bg-white p-4 text-left" type="button" role="tab" data-route="property" aria-selected="false" aria-controls="quote-route-panel" tabindex="-1">
+          <strong class="block text-navy">Property or portfolio</strong><span class="mt-1 block text-sm text-ink/65">Agents, managed properties and repeat instructions</span>
+        </button>
         <button id="commercial-route-tab" class="route-tab rounded-xl border border-gold/30 bg-white p-4 text-left" type="button" role="tab" data-route="commercial" aria-selected="false" aria-controls="quote-route-panel" tabindex="-1">
-          <strong class="block text-navy">Workplace, property or portfolio</strong><span class="mt-1 block text-sm text-ink/65">Commercial, office, agency, managed property or recurring work</span>
+          <strong class="block text-navy">Workplace or commercial site</strong><span class="mt-1 block text-sm text-ink/65">Office, commercial and recurring site work</span>
         </button>
         <button id="complex-route-tab" class="route-tab rounded-xl border border-gold/30 bg-white p-4 text-left" type="button" role="tab" data-route="complex" aria-selected="false" aria-controls="quote-route-panel" tabindex="-1">
           <strong class="block text-navy">Complex property or project</strong><span class="mt-1 block text-sm text-ink/65">Unusually large, phased or specialist requirements</span>
         </button>
       </div>
 
-      <form id="routed-quote-form" class="mt-6 rounded-2xl border border-gold/30 bg-white p-6 shadow-xl md:p-10">
+      <form id="routed-quote-form" class="eq-form-panel mt-5">
         <input type="hidden" name="route" id="form-route" value="residential" />
         <input type="hidden" name="source_page" value={Astro.url.pathname} />
         <input type="hidden" name="buyer" id="buyer-context" />
@@ -45,7 +83,7 @@ import Header from '../components/Header.astro';
         <input type="hidden" name="utm_content" id="utm-content-context" />
         <input type="hidden" name="utm_id" id="utm-id-context" />
 
-        <div id="quote-route-panel" class="mb-8 rounded-xl bg-navy p-5 text-white" role="tabpanel" tabindex="-1" aria-labelledby="residential-route-tab">
+        <div id="quote-route-panel" class="eq-route-panel mb-8 rounded-xl bg-navy p-5 text-white" role="tabpanel" tabindex="-1" aria-labelledby="residential-route-tab">
           <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Selected route</p>
           <h2 id="route-heading" class="mt-2 font-serif text-2xl">Residential quotation</h2>
           <p id="route-help" class="mt-2 text-sm text-white/75">Tell us the service, property condition, full address, access and parking details.</p>
@@ -63,7 +101,13 @@ import Header from '../components/Header.astro';
             </select>
           </label>
           <label class="block md:col-span-2"><span class="form-label">Property or site address</span><input class="form-input" name="address" autocomplete="street-address" /></label>
-          <label class="block"><span class="form-label">Required date or desired start date</span><input class="form-input" name="desired_date" type="date" /></label>
+          <label class="block"><span class="form-label">Required service date or desired start date (if known)</span><input class="form-input" name="desired_date" type="date" /></label>
+          <fieldset id="property-dates" class="hidden md:col-span-2 grid gap-5 md:grid-cols-3">
+            <legend class="form-label md:col-span-3">Property deadlines (if applicable)</legend>
+            <label><span class="form-label">Check-out date</span><input class="form-input" name="checkout_date" type="date" disabled /></label>
+            <label><span class="form-label">Inspection date</span><input class="form-input" name="inspection_date" type="date" disabled /></label>
+            <label><span class="form-label">Move-in date</span><input class="form-input" name="move_in_date" type="date" disabled /></label>
+          </fieldset>
           <label class="block"><span class="form-label">Approximate size or area</span><input class="form-input" name="size" placeholder="For example 1,800 sq ft" /></label>
           <label id="frequency-field" class="hidden block"><span class="form-label">Frequency *</span><select class="form-input" name="frequency" disabled><option value="">Choose one</option></select></label>
           <label id="tupe-field" class="hidden block"><span class="form-label">Current cleaner / TUPE context</span><input class="form-input" name="tupe_context" placeholder="Current provider, team or not known" disabled /></label>
@@ -76,18 +120,103 @@ import Header from '../components/Header.astro';
           </label>
         </div>
 
-        <label class="mt-6 flex items-start gap-3 text-sm text-ink/70">
-          <input class="mt-1" type="checkbox" name="privacy_consent" value="yes" required />
-          <span>I agree that HQC may use these details to respond to this enquiry. See the <a href="/privacy-policy/">privacy policy</a>.</span>
+        <p class="mt-6 text-sm text-ink/70">By submitting this form, you acknowledge that High Quality Clean Ltd will use the information you provide to respond to and manage your enquiry. See our <a class="underline" href="/privacy-policy/">Privacy Policy</a>.</p>
+        <label class="mt-4 flex items-start gap-3 text-sm text-ink/70">
+          <input class="mt-1" type="checkbox" name="email_marketing_consent" value="yes" />
+          <span>I would like to receive occasional HQC offers and service updates by email. I can unsubscribe at any time.</span>
+        </label>
+        <label id="early-start-field" class="hidden mt-4 flex items-start gap-3 text-sm text-ink/70">
+          <input class="mt-1" type="checkbox" name="early_start_request" value="yes" disabled />
+          <span>If my first clean is within 14 days of booking, I ask High Quality Clean to start the service within my 14-day cancellation period. I understand that if I cancel after work has started I will pay for the service provided up to that point, and that I lose the right to cancel once the service has been fully performed.</span>
         </label>
 
         <div id="form-message" class="mt-6 hidden rounded-lg p-4 text-sm" role="status" aria-live="polite"></div>
-        <button id="quote-submit" class="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-gold px-7 py-3 font-semibold text-navy transition hover:bg-navy hover:text-white" type="submit">Submit Your Requirement</button>
+        <button id="quote-submit" class="eq-submit mt-6 w-full" type="submit">Submit Your Requirement</button>
       </form>
-      <div class="mt-5 flex flex-col items-center justify-center gap-2 text-center sm:flex-row sm:gap-3">
-        <p class="text-sm text-ink/65">Not sure which route fits?</p>
-        <a href="/#find-my-service" class="inline-flex min-h-11 items-center justify-center rounded-full border border-navy/20 px-5 py-2 text-sm font-semibold text-navy transition hover:border-gold hover:bg-white">Find My Service <span class="ml-2" aria-hidden="true">→</span></a>
+      <div class="eq-unsure">
+        <p class="text-sm text-slate">Not sure which route fits?</p>
+        <a href="/#find-my-service" class="hm-cta-link hm-cta-secondary">Find My Service <span class="hm-cta-chip" aria-hidden="true">→</span></a>
       </div>
+      </div>
+    </section>
+
+    <div data-controlled-copy="Batch 5, page 3">
+      {/* Routes: four dark photo cards on midnight. */}
+      <section class="eq-section eq-dark hm-dark" aria-labelledby="quote-routes-title">
+        <div class="eq-shell">
+          <div class="eq-head eq-head-center">
+            <h2 id="quote-routes-title" class="section-title mx-auto text-white" data-reveal="title">Choose the Route That Best Fits You</h2>
+          </div>
+          <div class="hm-cards eq-route-cards" data-stagger="90">
+            {routeCards.map((card) => (
+              <article class="hm-card hm-card-dark">
+                <span class="hm-card-media block overflow-hidden">
+                  <img src={card.image.src} srcset={card.image.srcset} sizes="(min-width: 1280px) 330px, (min-width: 768px) 50vw, 100vw" alt={illustrativeAlt(card.image.src, card.image.alt)} loading="lazy" decoding="async" width="800" height="450" />
+                </span>
+                <div class="hm-card-body">
+                  <h3 class="eq-card-title">{card.title}</h3>
+                  <p class="eq-for">For:</p>
+                  <ul class="eq-ticks">{card.items.map((item) => <li><span>{listItem(item)}</span></li>)}</ul>
+                  <p class="hm-card-foot"><a class="hm-cta-link" href={card.href}>{card.cta} <span class="hm-cta-chip" aria-hidden="true">→</span></a></p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Information: photograph left (holds while the list scrolls), checklist panel right. */}
+      <section class="hm-split hm-split-media-left bg-porcelain" aria-labelledby="quote-information-title">
+        <div class="hm-split-copy">
+          <h2 id="quote-information-title" class="section-title" data-reveal="title">Information That Helps Us Route the Enquiry</h2>
+          <ul class="hm-checks hm-checks-panel mt-8" data-stagger="40" data-stagger-type="fade">
+            {['name;', 'email;', 'telephone;', 'property or site address;', 'postcode;', 'buyer type;', 'service requirement;', 'property or site type;', 'condition;', 'desired outcome;', 'preferred timing;', 'access information;', 'photos or supporting files;', 'message or additional details.'].map((item) => <li><span>{listItem(item)}</span></li>)}
+          </ul>
+          <p class="mt-6 text-lg leading-8 text-slate" data-reveal>Not every enquiry needs every field.</p>
+        </div>
+        <figure class="hm-split-media" data-reveal="clip" style="--hm-cover: var(--color-porcelain)">
+          <img src={informationPhoto.src} alt={illustrativeAlt(informationPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />
+        </figure>
+      </section>
+
+      {/* After submitting: four numbered porcelain cards on a copper track, heading left. */}
+      <section class="eq-section bg-white eq-rule" aria-labelledby="quote-after-title">
+        <div class="eq-shell">
+          <div class="eq-head">
+            <h2 id="quote-after-title" class="section-title" data-reveal="title">What Happens After You Submit</h2>
+          </div>
+          <div class="eq-steps" data-stagger="80"><div class="eq-step"><h3 class="font-serif text-[1.4rem] font-medium leading-[1.15] text-midnight">Standard home requirement</h3><p class="m-0 leading-[1.65]">We determine whether the enquiry can move into the relevant home-service or booking route.</p></div><div class="eq-step"><h3 class="font-serif text-[1.4rem] font-medium leading-[1.15] text-midnight">Quoted residential service</h3><p class="m-0 leading-[1.65]">HQC reviews the requirement and confirms what further information is needed.</p></div><div class="eq-step"><h3 class="font-serif text-[1.4rem] font-medium leading-[1.15] text-midnight">Property or commercial service</h3><p class="m-0 leading-[1.65]">The enquiry is qualified for quotation or site assessment.</p></div><div class="eq-step"><h3 class="font-serif text-[1.4rem] font-medium leading-[1.15] text-midnight">Complex requirement</h3><p class="m-0 leading-[1.65]">The enquiry enters the Complex Service Assessment route.</p></div></div>
+        </div>
+      </section>
+
+      {/* Booking and accuracy: full-bleed photograph with one white panel holding both notes. */}
+      <div class="hm-stage">
+        <div class="hm-stage-media hm-parallax">
+          <img src={accuracyPhoto.src} alt={illustrativeAlt(accuracyPhoto.src, "")} loading="lazy" decoding="async" width="1200" height="900" />
+        </div>
+        <div class="hm-stage-panel" data-reveal="right">
+          <section aria-labelledby="quote-not-booking-title">
+            <h2 id="quote-not-booking-title" class="section-title" data-reveal="title">Submitting an Enquiry Does Not Confirm a Booking</h2>
+            <p class="hm-lead mt-6" data-reveal>A quotation request or assessment request is not automatically a confirmed booking.</p>
+            <p class="mt-3 text-lg leading-8 text-slate" data-reveal>A booking is confirmed only through the applicable confirmation process.</p>
+          </section>
+          <section class="eq-panel-next" aria-labelledby="quote-accuracy-title">
+            <h2 id="quote-accuracy-title" class="section-title" data-reveal="title">Send Accurate Information</h2>
+            <p class="mt-6 text-lg leading-8 text-slate" data-reveal>The quotation and service recommendation rely on the information supplied.</p>
+            <p class="mt-3 text-lg leading-8 text-slate" data-reveal>If the property condition, access or requirement differs materially, HQC may need to:</p>
+            <ul class="hm-checks mt-3" data-stagger="40" data-stagger-type="fade">{['clarify;', 'reassess;', 'revise the scope;', 'revise the quotation;', 'recommend another service.'].map((item) => <li><span>{listItem(item)}</span></li>)}</ul>
+          </section>
+        </div>
+      </div>
+
+      {/* Closing: a light centred statement band, so it does not merge with the midnight footer. */}
+      <section class="eq-section bg-porcelain eq-rule eq-ready" aria-labelledby="quote-ready-title">
+        <div class="eq-shell eq-head eq-head-center">
+          <h2 id="quote-ready-title" class="section-title mx-auto" data-reveal="title">Ready to Tell Us About the Requirement?</h2>
+          {/* Hash links are re-cloned by main.js, so the reveal sits on a wrapper. */}
+          <p class="mt-8" data-reveal><a href="#routed-quote-form" class="hm-cta-link">Submit Your Requirement <span class="hm-cta-chip eq-chip" aria-hidden="true"></span></a></p>
+        </div>
+      </section>
     </div>
   </main>
 </Layout>
@@ -99,10 +228,15 @@ import Header from '../components/Header.astro';
       help: 'Tell us the service, property condition, full address, access and parking details.',
       options: ['Essential Clean™ suitability', 'Deep Clean™', 'Move-In Reset™', 'End of Tenancy™', 'Post-Construction™', 'Other residential requirement']
     },
+    property: {
+      heading: 'Property or portfolio enquiry',
+      help: 'Tell us about the property, portfolio, access, timing and desired result.',
+      options: ['Communal Area Cleaning', 'Agency or Portfolio Support', 'Move-In and Void Property Cleaning', 'End of Tenancy™', 'Post-Construction™', 'Other property requirement']
+    },
     commercial: {
       heading: 'Commercial or managed-property enquiry',
       help: 'Tell us the site type, approximate area, hours, frequency, current provider and desired start date.',
-      options: ['Office Cleaning', 'Commercial Cleaning', 'Commercial Deep Cleaning', 'Communal Area Cleaning', 'Agency or Portfolio Support', 'Move-In and Void Property Cleaning', 'Other professional requirement']
+      options: ['Office Cleaning', 'Commercial Cleaning', 'Commercial Deep Cleaning', 'Other professional requirement']
     },
     complex: {
       heading: 'Complex-service assessment',
@@ -124,6 +258,16 @@ import Header from '../components/Header.astro';
       'post-construction': 'Post-Construction™',
       'post-construction-cleaning': 'Post-Construction™'
     },
+    property: {
+      communal: 'Communal Area Cleaning',
+      'communal-area': 'Communal Area Cleaning',
+      'communal-area-cleaning': 'Communal Area Cleaning',
+      portfolio: 'Agency or Portfolio Support',
+      void: 'Move-In and Void Property Cleaning',
+      'move-in-void': 'Move-In and Void Property Cleaning',
+      'end-of-tenancy': 'End of Tenancy™',
+      'post-construction': 'Post-Construction™'
+    },
     commercial: {
       office: 'Office Cleaning',
       'office-cleaning': 'Office Cleaning',
@@ -131,12 +275,6 @@ import Header from '../components/Header.astro';
       'commercial-cleaning': 'Commercial Cleaning',
       'commercial-deep': 'Commercial Deep Cleaning',
       'commercial-deep-cleaning': 'Commercial Deep Cleaning',
-      communal: 'Communal Area Cleaning',
-      'communal-area': 'Communal Area Cleaning',
-      'communal-area-cleaning': 'Communal Area Cleaning',
-      portfolio: 'Agency or Portfolio Support',
-      void: 'Move-In and Void Property Cleaning',
-      'move-in-void': 'Move-In and Void Property Cleaning'
     },
     complex: {
       office: 'Office or Workplace Project',
@@ -163,47 +301,55 @@ import Header from '../components/Header.astro';
   const mobilisation = document.getElementById('mobilisation-field');
   const mobilisationInput = mobilisation?.querySelector<HTMLTextAreaElement>('[name="mobilisation_requirements"]');
   const complexNote = document.getElementById('complex-files-note');
+  const earlyStart = document.getElementById('early-start-field');
+  const earlyStartInput = earlyStart?.querySelector<HTMLInputElement>('[name="early_start_request"]');
+  const desiredDateInput = document.querySelector<HTMLInputElement>('#routed-quote-form [name="desired_date"]');
   const routePanel = document.getElementById('quote-route-panel');
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.route-tab'));
   const pageUrl = new URL(window.location.href);
   const initialService = pageUrl.searchParams.get('service')?.trim().toLowerCase() ?? '';
-  const storedAttribution = (() => {
+  const readAttribution = () => {
     try {
+      const preferences = JSON.parse(window.localStorage.getItem('hqc:cookie-preferences:v1') || 'null');
+      if (preferences?.version !== 1 || preferences.analytics !== true) return {};
       const value = window.sessionStorage.getItem('hqc:attribution');
       return value ? JSON.parse(value) as { landingPage?: string; referrer?: string; utm?: Record<string, string> } : {};
     } catch {
       return {};
     }
-  })();
+  };
 
   const setContextValue = (id: string, value: string | null) => {
     const field = document.getElementById(id) as HTMLInputElement | null;
     if (field) field.value = value ?? '';
   };
 
-  const currentOrStored = (key: string) => pageUrl.searchParams.has(key)
-    ? pageUrl.searchParams.get(key)
-    : storedAttribution.utm?.[key] ?? null;
-
   const populateContext = () => {
+    const attribution = readAttribution();
     setContextValue('buyer-context', pageUrl.searchParams.get('buyer'));
     setContextValue('area-context', pageUrl.searchParams.get('area'));
     setContextValue('service-context', initialService);
     setContextValue('intent-context', pageUrl.searchParams.get('intent'));
-    setContextValue('landing-page-context', storedAttribution.landingPage ?? pageUrl.href);
-    setContextValue('referrer-context', storedAttribution.referrer ?? '');
-    setContextValue('utm-source-context', currentOrStored('utm_source'));
-    setContextValue('utm-medium-context', currentOrStored('utm_medium'));
-    setContextValue('utm-campaign-context', currentOrStored('utm_campaign'));
-    setContextValue('utm-term-context', currentOrStored('utm_term'));
-    setContextValue('utm-content-context', currentOrStored('utm_content'));
-    setContextValue('utm-id-context', currentOrStored('utm_id'));
+    setContextValue('landing-page-context', attribution.landingPage ?? '');
+    setContextValue('referrer-context', attribution.referrer ?? '');
+    for (const key of ['source', 'medium', 'campaign', 'term', 'content', 'id']) {
+      setContextValue('utm-' + key + '-context', attribution.utm?.['utm_' + key] ?? '');
+    }
   };
+  window.addEventListener('hqc:cookie-preferences-updated', populateContext);
+  window.addEventListener('storage', event => {
+    if (event.key === 'hqc:cookie-preferences:v1' || event.key === null) populateContext();
+  });
   populateContext();
 
   function updateConditionalFields() {
     if (!routeInput || !service || !frequencyInput || !tupeInput || !operatingHoursInput || !mobilisationInput) return;
-    const isCommercial = routeInput.value === 'commercial';
+    const isProperty = routeInput.value === 'commercial' && ['property', 'agency'].includes((document.getElementById('buyer-context') as HTMLInputElement).value);
+    const isCommercial = routeInput.value === 'commercial' && !isProperty;
+    const hasPropertyDates = isProperty || /End of Tenancy|Move-In/.test(service.value);
+    const dates = document.getElementById('property-dates');
+    dates?.classList.toggle('hidden', !hasPropertyDates);
+    dates?.querySelectorAll('input').forEach((input) => { input.disabled = !hasPropertyDates; if (!hasPropertyDates) input.value = ''; });
     const isEssentialClean = routeInput.value === 'residential' && service.value === 'Essential Clean™ suitability';
     const needsFrequency = isCommercial || isEssentialClean;
     const frequencyOptions = isCommercial
@@ -227,10 +373,34 @@ import Header from '../components/Header.astro';
     }
   }
 
+  // Days from today's Europe/London calendar date to a YYYY-MM-DD date; null when empty or invalid.
+  function londonDaysUntil(value: string, now: Date = new Date()): number | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (new Date(target).toISOString().slice(0, 10) !== value) return null;
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(now).filter((part) => part.type !== 'literal').map((part) => [part.type, Number(part.value)]));
+    const year = parts.year, month = parts.month, day = parts.day;
+    return Math.round((target - Date.UTC(year, month - 1, day)) / 86_400_000);
+  }
+
+  // Home route only: the 14-day early-start request applies when the requested date is today through today + 14 (London).
+  function updateEarlyStart() {
+    if (!earlyStart || !earlyStartInput || !routeInput) return;
+    const daysAhead = londonDaysUntil(desiredDateInput?.value ?? '');
+    const needsEarlyStart = routeInput.value === 'residential' && daysAhead !== null && daysAhead >= 0 && daysAhead <= 14;
+    earlyStart.classList.toggle('hidden', !needsEarlyStart);
+    earlyStartInput.disabled = !needsEarlyStart;
+    earlyStartInput.required = needsEarlyStart;
+    if (!needsEarlyStart) earlyStartInput.checked = false;
+  }
+
   function setRoute(route: keyof typeof routes, options: { updateUrl?: boolean; track?: boolean; requestedService?: string } = {}) {
     const config = routes[route];
     if (!config || !routeInput || !heading || !help || !service) return;
-    routeInput.value = route;
+    routeInput.value = route === 'property' ? 'commercial' : route;
+    setContextValue('buyer-context', route === 'property' ? (pageUrl.searchParams.get('buyer') === 'agency' ? 'agency' : 'property') : route === 'commercial' ? 'commercial' : route === 'residential' ? 'home' : 'complex');
     heading.textContent = config.heading;
     help.textContent = config.help;
     service.innerHTML = '<option value="">Choose one</option>' + config.options.map((item) => `<option>${item}</option>`).join('');
@@ -238,6 +408,7 @@ import Header from '../components/Header.astro';
     const matchedService = serviceAliases[route][requestedService];
     if (matchedService && config.options.includes(matchedService)) service.value = matchedService;
     updateConditionalFields();
+    updateEarlyStart();
     complexNote?.classList.toggle('hidden', route !== 'complex');
     tabs.forEach((tab) => {
       const selected = tab.dataset.route === route;
@@ -253,8 +424,11 @@ import Header from '../components/Header.astro';
       url.searchParams.set('route', route);
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     }
+    // Analytics can load before or after this module; publish the applied route
+    // and leave a DOM handshake for returning visitors with saved consent.
+    document.getElementById('routed-quote-form')?.setAttribute('data-analytics-route-ready', route);
+    window.dispatchEvent(new CustomEvent('hqc:quote-route-ready', { detail: { route } }));
     if (options.track !== false) {
-      window.posthog?.capture('enquiry_route_selected', { route });
       window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'enquiry_route_selected', route } }));
     }
   }
@@ -272,8 +446,15 @@ import Header from '../components/Header.astro';
     });
   });
   service?.addEventListener('change', updateConditionalFields);
+  desiredDateInput?.addEventListener('change', updateEarlyStart);
+  desiredDateInput?.addEventListener('input', updateEarlyStart);
+  // The London date can change while the page is open (midnight, or a restored tab), so re-check eligibility.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateEarlyStart(); });
+  window.addEventListener('pageshow', updateEarlyStart);
   const initial = pageUrl.searchParams.get('route');
-  setRoute(initial && initial in routes ? initial as keyof typeof routes : 'residential', {
+  const propertyService = ['communal', 'communal-area', 'communal-area-cleaning', 'portfolio', 'void', 'move-in-void'].includes(initialService);
+  const propertyBuyer = ['property', 'agency'].includes(pageUrl.searchParams.get('buyer') ?? '');
+  setRoute(initial === 'commercial' && (propertyBuyer || propertyService) ? 'property' : initial && initial in routes ? initial as keyof typeof routes : 'residential', {
     updateUrl: false,
     track: false,
     requestedService: initialService
@@ -282,46 +463,47 @@ import Header from '../components/Header.astro';
   const form = document.getElementById('routed-quote-form') as HTMLFormElement | null;
   const message = document.getElementById('form-message');
   const submit = document.getElementById('quote-submit') as HTMLButtonElement | null;
-  pageUrl.searchParams.forEach((value, key) => {
-    const alreadyCaptured = Array.from(form?.elements ?? []).some((element) => element instanceof HTMLInputElement && element.name === key);
-    if (!key.startsWith('utm_') || alreadyCaptured) return;
-    const field = document.createElement('input');
-    field.type = 'hidden';
-    field.name = key;
-    field.value = value;
-    field.defaultValue = value;
-    form?.append(field);
-  });
+  // With JavaScript, the submit handler refreshes the early-start box before running validation itself.
+  if (form) form.noValidate = true;
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!submit || !message) return;
+    if (!submit || !message || submit.disabled) return;
+    // Re-check the early-start box against the current London date before reading the form.
+    updateEarlyStart();
+    if (!form.reportValidity()) return;
     submit.disabled = true;
     submit.textContent = 'Sending…';
     message.className = 'mt-6 hidden rounded-lg p-4 text-sm';
+    populateContext();
     const payload = Object.fromEntries(new FormData(form).entries());
     try {
+      window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'attempted' } }));
       const response = await fetch('/api/quote/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const responseBody = await response.json().catch(() => null);
-      if (!response.ok || responseBody?.ok !== true) throw new Error('Submission failed');
+      if (!response.ok) {
+        if (response.status === 400 || response.status === 422) window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'error', reason: 'server_validation' } }));
+        const invalidField = form.elements.namedItem(responseBody?.field);
+        if (invalidField instanceof HTMLElement) invalidField.focus();
+        throw new Error('Submission failed');
+      }
       if (responseBody?.preview === true) {
+        window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'preview' } }));
         message.textContent = 'This preview does not send enquiries. Your requirement was not sent.';
         message.className = 'mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-950';
         return;
       }
-      message.textContent = 'Thank you. Your requirement has been sent.';
+      if (responseBody?.ok !== true) throw new Error('Receipt not confirmed');
+      window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'receipt' } }));
+      message.textContent = 'Thank you. Your enquiry has been received for HQC review. This is not a quotation, availability check or confirmed booking.';
       message.className = 'mt-6 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900';
-      const selectedRoute = routeInput?.value as keyof typeof routes;
+      const selectedRoute = (tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')?.dataset.route ?? 'residential') as keyof typeof routes;
       form.reset();
       populateContext();
       setRoute(selectedRoute in routes ? selectedRoute : 'residential', { updateUrl: false, track: false, requestedService: initialService });
-      window.posthog?.capture('quote_submitted', {
-        quote_flow: 'routed',
-        route: payload.route,
-        service: payload.service,
-      });
-      window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'form_submit', route: payload.route } }));
+      // Receipt measurement is emitted above, before the form resets.
     } catch {
-      message.innerHTML = 'We could not confirm receipt. Before submitting again, please call <a href="tel:+442088703925" class="font-semibold underline">0208 870 3925</a> or email <a href="mailto:sales@highqualityclean.co.uk" class="font-semibold underline">sales@highqualityclean.co.uk</a>.';
+      window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'error' } }));
+      message.innerHTML = 'We could not confirm receipt. Your details are still here. Before submitting again, please call <a href="tel:+442088703925" class="font-semibold underline">020 8870 3925</a> or email <a href="mailto:sales@highqualityclean.co.uk" class="font-semibold underline">sales@highqualityclean.co.uk</a>.';
       message.className = 'mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-900';
     } finally {
       submit.disabled = false;
@@ -329,9 +511,3 @@ import Header from '../components/Header.astro';
     }
   });
 </script>
-
-<style>
-  .form-label { display: block; margin-bottom: .45rem; color: var(--color-navy); font-size: .85rem; font-weight: 700; }
-  .form-input { width: 100%; border: 1px solid rgb(196 163 84 / .45); border-radius: .5rem; background: white; padding: .8rem .9rem; color: var(--color-navy); }
-  .form-input:focus { border-color: var(--color-gold); outline: 2px solid rgb(196 163 84 / .2); outline-offset: 1px; }
-</style>

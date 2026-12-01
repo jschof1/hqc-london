@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-23",
+  "sourceEvidence": "private:hqc-review-2026-11-23/request.txt",
+  "baseline": "4751e5b797e8b46b1121e565aa933335ca52a63b",
+  "sourceCommit": "2aaba2273860d383295e4dddac46aa4ffb66f866",
+  "immutableDeploymentUrl": "https://6b694c82.hqc-london.pages.dev",
+  "productionReleased": false,
+  "requirements": [
+    {
+      "id": "T23_TERMS",
+      "status": "hosted-preview-pass",
+      "evidence": "Every item of the client's 20 Nov implementation checklist applied verbatim apart from renumbered cross-references; sections 1-35 sequential plus Commercial Clients Schedule; Last updated: 23 November 2026 on Terms only. Old s15, s18, s27 byte-identical apart from heading numbers. Privacy unchanged. Independent Codex review confirmed wording, numbering and holds."
+    },
+    {
+      "id": "T23_VAT",
+      "status": "hosted-preview-pass",
+      "evidence": "Footer shows VAT registration number in the existing address style at 1440 and 390; contact section lists it."
+    },
+    {
+      "id": "T23_PDF",
+      "status": "hosted-preview-pass",
+      "evidence": "/terms-2026-11.pdf served as application/pdf, 11 pages, byte-identical to committed file (sha256 a0081e12...). Generator refuses to overwrite an existing edition."
+    },
+    {
+      "id": "T23_EARLYSTART",
+      "status": "hosted-preview-pass",
+      "evidence": "Client tick-box text shown and required only on home route for London dates today..today+14; hidden for empty, past, day 15+, and non-home routes; frequency selection preserved; submit-time recheck; server forwards only exact yes on eligible home quotes, otherwise ignores silently. No live submission made. JS sets noValidate and the handler refreshes eligibility before reportValidity; no-JS native validation retained."
+    },
+    {
+      "id": "T23_VERIFY",
+      "status": "pass",
+      "evidence": "Scope, Terms/audit 36/36, forms 42/42+1/1, analytics 2/2, revisions 18/18, build:review. Two Codex review rounds found early-start defects, all fixed; see REVIEW_CORRECTIONS_2026-11-23.md."
+    },
+    {
+      "id": "T23_RECORD",
+      "status": "pass",
+      "evidence": "This record, phase8/REVIEW_CORRECTIONS_2026-11-23.md and appended visual version nov23-pedro-terms."
+    }
+  ],
+  "checks": {
+    "browserQA": "v2 on 6b694c82: native and early-start validation, ticked payload (aborted, not sent), commercial validation, no-JS validation all PASS at 1440/390; 52 captures, 50 byte-identical to v1, 2 anti-aliasing only. Section 12 tables scroll sideways on mobile, same pattern as the previously approved matrix.",
+    "regression": "Homepage, deep cleaning and contact match 99efba8e above the footer at desktop (0 differing pixels); privacy text identical.",
+    "versionReview": "Versions nov23-pedro-terms (review 4299aea, Worker 48ead122) and nov23-pedro-terms-v2 (review c82fe49, Worker b6cd19d6, rollback 48ead122) appended. Hosted readback after each deploy: manifest identical to committed, earlier versions unchanged (28 total), 52/52 new hashes match, photo selections unchanged. Pre-deploy API backups were not taken; post-deploy backups held privately; deploys changed static assets only.",
+    "production": "Not released. Phase 8 production hold unchanged.",
+    "sourceReview": "Three Codex reviews: FAIL (fixed a2f64b7), FAIL (fixed 31370b8), PASS-WITH-FIXES (fixed 2aaba22 with regression test). No open findings."
+  },
+  "held": [
+    "s15, s18 and s27 (insurance) pending the client's insurance renewal confirmation",
+    "Privacy Last reviewed date wording",
+    "Client sign-off of the Terms comparison and any solicitor review",
+    "Questions for the client: old 'A quotation may have an expiry date' bullet beside new 30-day validity; added one-line scope sentence above the commercial schedule; existing section 12 reasonably-incurred-loss intro above fixed charges",
+    "Direct forms/CRM, booking/payment, redirect and pop-up evidence, and the client's final acceptance before any production release"
+  ],
+  "nextAction": "Jack reviews the comparison and the draft message; client signs off the Terms comparison and answers the three questions; production release only through protected main after Phase 8 gates.",
+  "owner": "Jack and current implementation thread; client supplies sign-off.",
+  "captureManifest": {
+    "commit": "c82fe49180cb9b1019aeba7aada797ef0adc9273",
+    "path": "tools/photo-review/public/versions/manifest.json"
+  },
+  "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=nov17-pedro-followup-v2&after=nov23-pedro-terms-v2#compare",
+  "previousCandidate": {
+    "sourceCommit": "31370b887822ab7ee955ac74710101ee7bde9b8f",
+    "immutableDeploymentUrl": "https://6da7ecde.hqc-london.pages.dev",
+    "versionId": "nov23-pedro-terms",
+    "result": "Codex re-check 3 PASS-WITH-FIXES: native validation could block an expired unticked early-start box after London midnight. Fixed in 2aaba22; retained as immutable intermediate evidence."
+  }
+}

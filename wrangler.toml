@@ -30,7 +30,3 @@ pages_build_output_dir = "dist"
 [vars]
 PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_veag85aHUiy7QE98S6ZJPXniwcXdMbZYwcWMD2MsySfH"
 PUBLIC_POSTHOG_HOST = "https://eu.i.posthog.com"
-
-[env.preview.vars]
-PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_veag85aHUiy7QE98S6ZJPXniwcXdMbZYwcWMD2MsySfH"
-PUBLIC_POSTHOG_HOST = "https://eu.i.posthog.com"

@@ -2,10 +2,10 @@ import { isNonProductionRequest, previewResponse } from './preview';
 import { websiteEnquiryTags } from './enquiry-classification';
 
 type Environment = Record<string, string | undefined>;
-type FormKind = 'quote' | 'quick-form' | 'discount' | 'feedback';
+type FormKind = 'quote' | 'contact' | 'quick-form' | 'discount' | 'feedback';
 const MAX_BYTES = 32_768;
 const bindings: Record<FormKind, string> = {
-  quote: 'QUOTE_FORM_WEBHOOK', 'quick-form': 'QUICK_FORM_WEBHOOK',
+  quote: 'QUOTE_FORM_WEBHOOK', contact: 'CONTACT_FORM_WEBHOOK', 'quick-form': 'QUICK_FORM_WEBHOOK',
   discount: 'DISCOUNT_FORM_WEBHOOK', feedback: 'FEEDBACK_WEBHOOK',
 };
 const contactTopics = new Set(['general-inquiry', 'existing-client', 'supplier', 'partnership', 'administrative', 'other']);
@@ -13,10 +13,11 @@ const quoteFields = ['phone', 'postcode', 'service', 'route', 'buyer', 'service_
   'address', 'area', 'size', 'frequency', 'desired_date', 'required_service_date',
   'checkout_date', 'inspection_date', 'move_in_date', 'details', 'operating_hours',
   'mobilisation_requirements', 'tupe_context', 'property_type', 'bedrooms', 'bathrooms',
-  'privacy_consent', 'source_page', 'landing_page', 'referrer', 'utm_source', 'utm_medium',
+  'email_marketing_consent', 'privacy_consent', 'source_page', 'landing_page', 'referrer', 'utm_source', 'utm_medium',
   'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'intent'];
 const allowedFields: Record<FormKind, string[]> = {
   quote: quoteFields,
+  contact: ['phone', 'postcode', 'service', 'message', 'email_marketing_consent'],
   'quick-form': ['phone', 'postcode', 'service', 'area', 'property_type', 'details', 'message', 'privacy_consent', 'page_url'],
   discount: ['phone', 'type', 'summary', 'message', 'page_url'],
   feedback: ['rating', 'reference', 'feedback'],
@@ -33,6 +34,20 @@ function validDate(value: string) {
     new Date(value).toISOString().slice(0, 10) === value;
 }
 
+// Today's calendar date in Europe/London as YYYY-MM-DD, independent of locale formatting.
+function londonToday(now: Date) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(now).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+// True when a YYYY-MM-DD date falls from today through today + 14 days on the Europe/London calendar.
+export function earlyStartEligible(value: string, now: Date = new Date()) {
+  if (!validDate(value)) return false;
+  const days = Math.round((Date.parse(value) - Date.parse(londonToday(now))) / 86_400_000);
+  return days >= 0 && days <= 14;
+}
+
 function quickFormSource(request: Request) {
   // Only known same-origin page paths select a source; never forward a supplied source.
   const sources: Record<string, string> = {
@@ -46,7 +61,7 @@ function quickFormSource(request: Request) {
   return 'website_form';
 }
 
-// Adapted from the staged intake boundary, retaining the production form contracts.
+// Live delivery boundary reconciled with the Phase8 contact, privacy and property contracts.
 export async function submitForm(request: Request, env: Environment, kind: FormKind): Promise<Response> {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin) return json({ error: 'Invalid request origin' }, 403);
@@ -85,14 +100,16 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
     if (typeof value !== 'string' || value.length > limit) return json({ error: 'Please check this field', field: key }, 400);
     body[key] = value.trim();
   }
-  const contact = kind === 'quick-form' && ('message' in body || contactTopics.has(body.service));
+  const contact = kind === 'contact' || (kind === 'quick-form' && contactTopics.has(body.service));
   const routedQuote = kind === 'quote' && 'route' in body;
   const offer = kind === 'discount' && 'message' in body;
   const required = ['name', 'email'];
   if (kind === 'quote') {
     required.push('phone', 'postcode', 'service');
-    required.push(...(routedQuote ? ['route', 'details', 'privacy_consent'] : ['property_type', 'frequency']));
-    if (routedQuote && body.route === 'commercial') required.push('frequency', 'operating_hours', 'mobilisation_requirements');
+    required.push(...(routedQuote ? ['route', 'details'] : ['property_type', 'frequency']));
+    if (routedQuote && body.route === 'commercial' && !['property', 'agency'].includes(body.buyer)) required.push('frequency', 'operating_hours', 'mobilisation_requirements');
+  } else if (kind === 'contact') {
+    required.push('service', 'message');
   } else if (kind === 'quick-form') {
     required.push(...(contact ? ['service', 'message', 'privacy_consent'] : ['postcode', 'property_type', 'privacy_consent']));
     if (!contact) required.push(body.area && !body.service ? 'area' : 'service');
@@ -125,6 +142,11 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
       if (body[field] && !validDate(body[field])) return json({ error: 'Please enter a valid date', field: field === 'required_service_date' ? 'desired_date' : field }, 400);
       body[field] ||= '';
     }
+    // Optional 14-day early-start checkbox, read outside strict field validation: forwarded only as exactly 'yes'
+    // on an eligible home quote; any other value or an ineligible enquiry is ignored silently.
+    if (input.early_start_request === 'yes' && routedQuote && body.route === 'residential' && earlyStartEligible(body.required_service_date)) {
+      body.early_start_request = 'yes';
+    }
     body.enquiry_type = body.route === 'commercial' && ['property', 'agency'].includes(body.buyer) ? 'property' : body.route;
     // The existing receiver maps Enquiry Notes from details. Append new context there too.
     body.details = [body.details, ...[
@@ -134,12 +156,13 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
       ['Route', body.route], ['Buyer', body.buyer], ['Service context', body.service_context],
       ['Intent', body.intent], ['Operating hours', body.operating_hours],
       ['Mobilisation requirements', body.mobilisation_requirements], ['Current cleaner / TUPE', body.tupe_context],
+      ['Early start requested within 14-day cancellation period', body.early_start_request],
     ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`)].filter(Boolean).join('\n');
     body.source = routedQuote ? 'request_a_quote' : 'website_detailed_quote_page';
-  } else if (kind === 'quick-form') {
+  } else if (kind === 'contact' || kind === 'quick-form') {
     if (contact) {
       if (!contactTopics.has(body.service)) return json({ error: 'Please choose a contact topic', field: 'service' }, 400);
-      for (const key of Object.keys(body)) if (!['name', 'email', 'phone', 'postcode', 'service', 'message', 'privacy_consent'].includes(key)) delete body[key];
+      for (const key of Object.keys(body)) if (!['name', 'email', 'phone', 'postcode', 'service', 'message', 'privacy_consent', 'email_marketing_consent'].includes(key)) delete body[key];
       body.source = 'contact_page';
       body.enquiry_type = 'contact';
     } else {
@@ -161,6 +184,8 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
     body.enquiry_type = 'private_feedback';
   }
   body.form_type = contact ? 'contact' : kind;
+  body.email_marketing_consent = body.email_marketing_consent === 'yes' ? 'yes' : 'no';
+  body.privacy_notice_version = 'phase8-batch6-2026-09-28';
   body.classification_tags = websiteEnquiryTags(body).join(',');
   body.timestamp = new Date().toISOString();
   // Correlation only: a UUID does not provide durable delivery or replay protection.
@@ -168,10 +193,18 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   if (kind === 'quote') body.details += `\nSubmission reference: ${body.submission_id}\nReceived: ${body.timestamp}`;
 
   if (isNonProductionRequest(request)) return previewResponse();
-  // Contact intentionally retains QUICK_FORM_WEBHOOK until a separate receiver is configured.
-  const webhookUrl = env[bindings[kind]];
+  // Both explicit and legacy contact requests must use the isolated non-sales receiver.
+  const webhookUrl = env[contact ? bindings.contact : bindings[kind]];
   try {
     if (!webhookUrl || new URL(webhookUrl).protocol !== 'https:') throw new Error();
+    if (contact && [env.QUOTE_FORM_WEBHOOK, env.QUICK_FORM_WEBHOOK, env.DISCOUNT_FORM_WEBHOOK].some(sales => {
+      try {
+        if (!sales) return false;
+        const destination = new URL(webhookUrl), salesDestination = new URL(sales);
+        destination.hash = salesDestination.hash = ''; // Fragments never select a different HTTP receiver.
+        return salesDestination.href === destination.href;
+      } catch { return false; }
+    })) throw new Error();
   } catch { return json({ error: 'This form is temporarily unavailable. Please contact HQC directly.' }, 503); }
   let category = 'timeout_setup';
   let providerStatus: number | null = null;
