@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import CookiePreferences from '../components/CookiePreferences.astro';
 import PostHog from '../components/PostHog.astro';
+import ChatWidget from '../components/ChatWidget.astro';
 
 import { Schema } from 'astro-seo-schema';
 
@@ -246,7 +247,7 @@ const schemaItem = {
     <Footer />
     <CookiePreferences />
     <script src="/src/scripts/main.js"></script>
-    <!-- The LeadConnector chat widget stays off until its attribution cookies and withdrawal controls are verified. -->
+    <ChatWidget />
     <script src="../scripts/analytics.js"></script>
   </body>
 </html>

@@ -9,3 +9,11 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Keep Cloudflare's pages.dev production alias and preview deployments out of
+# search results. Static pages bypass the middleware's X-Robots-Tag.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
