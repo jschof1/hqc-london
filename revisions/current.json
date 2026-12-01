@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "baseline": "97ea68fe71366dd3a17639df449c60eecd01e336",
-  "request": "Append the 1 December chat widget and indexing preview (PR 20) with paired desktop and mobile capture evidence.",
+  "baseline": "93f5ca6f22f45730265a419b1ee0ecba6d0f6cb3",
+  "request": "Append the final 1 December chat widget and indexing preview (PR 20 head 2b37aeb) with paired desktop and mobile capture evidence.",
   "requirements": [
     {
-      "id": "R01_ROOM_CHAT_INDEXING",
-      "text": "Register the exact immutable preview and paired captures while preserving previous versions and discussion history."
+      "id": "R02_ROOM_CHAT_INDEXING_FINAL",
+      "text": "Register the final immutable preview and paired captures while preserving previous versions, including dec01-hqc-chat-indexing, and discussion history."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Plan the capture publication."
@@ -20,127 +20,127 @@
     {
       "path": "tools/photo-review/public/versions/manifest.json",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/evidence/version-captures-20261201-chat-indexing.json",
+      "path": "tools/photo-review/evidence/version-captures-20261201-chat-indexing-v2.json",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-home-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-home-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-home-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-home-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-quote-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-quote-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-quote-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-quote-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-contact-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-contact-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-contact-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-contact-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-reviews-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-reviews-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-reviews-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-reviews-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-privacy-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-privacy-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-privacy-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-privacy-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-discount-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-discount-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-discount-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-discount-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-feedback-desktop.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-feedback-desktop.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
     },
     {
-      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-feedback-mobile.jpg",
+      "path": "tools/photo-review/public/versions/captures/dec01-hqc-chat-indexing-v2-feedback-mobile.jpg",
       "requirements": [
-        "R01_ROOM_CHAT_INDEXING"
+        "R02_ROOM_CHAT_INDEXING_FINAL"
       ],
       "allowDelete": false,
       "reason": "Commit the appended capture evidence."
@@ -150,6 +150,6 @@
     "Preserve all earlier versions, captures, comments, photo selections, defaultBefore and defaultAfter."
   ],
   "verification": [
-    "Run check-version-captures and version-review tests; deploy only the review Worker with --keep-vars; read back /versions/ manifest."
+    "Run check-version-captures and version-review tests; deploy only the review Worker with --keep-vars; read back the /versions/ manifest and a capture hash."
   ]
 }
