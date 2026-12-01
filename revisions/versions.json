@@ -7143,6 +7143,17 @@
         "path": "tools/photo-review/public/versions/manifest.json"
       },
       "captureDate": "2026-11-30"
+    },
+    {
+      "id": "dec01-hqc-reviews-imagery",
+      "commit": "544d36da98fc131c5b1f315cd3202a7b7c92733e",
+      "immutableDeploymentUrl": "https://00b11517.hqc-london.pages.dev",
+      "reviewUrl": "https://review.highqualityclean.co.uk/versions/?before=nov25-pedro-final-fixes&after=dec01-hqc-reviews-imagery&page=reviews#compare",
+      "captureManifest": {
+        "commit": "9b39063163d948ab3d6969fc8e45056c872eab4c",
+        "path": "tools/photo-review/public/versions/manifest.json"
+      },
+      "captureDate": "2026-12-01"
     }
   ]
 }
