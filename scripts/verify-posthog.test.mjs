@@ -157,3 +157,23 @@ test('an unavailable SDK fails quietly without creating events', async () => {
   assert.equal(b.captures.length, 0);
   assert.equal(b.initializes, 0);
 });
+
+
+test('candidate CTA controls emit each existing named click once', async () => {
+  const b = await browser();
+  const click = (name, href) => {
+    const link = Object.assign(new URL(href), {dataset: {track: name}});
+    const event = new Event('click');
+    Object.defineProperty(event, 'target', {value: {closest: selector => selector === 'a' ? link : null}});
+    b.document.dispatchEvent(event);
+  };
+  click('find_my_service', 'https://highqualityclean.co.uk/#find-my-service');
+  await b.consent(true);
+  for (const [name, path] of [['find_my_service', '/#find-my-service'], ['request_quote', '/request-a-quote/'], ['primary_cta', '/request-a-quote/'], ['secondary_cta', '/contact/']]) {
+    const href = 'https://highqualityclean.co.uk' + path;
+    click(name, href);
+    click(name, href);
+    b.window.dispatchEvent(new CustomEvent('hqc:conversion', {detail: {event: name}}));
+  }
+  assert.deepEqual(b.captures.map(e => e.event), ['$pageview', 'find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
+});

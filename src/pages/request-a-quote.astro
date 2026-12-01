@@ -308,40 +308,38 @@ const routeCards = [
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.route-tab'));
   const pageUrl = new URL(window.location.href);
   const initialService = pageUrl.searchParams.get('service')?.trim().toLowerCase() ?? '';
-  const storedAttribution = (() => {
+  const readAttribution = () => {
     try {
       const preferences = JSON.parse(window.localStorage.getItem('hqc:cookie-preferences:v1') || 'null');
-      if (preferences?.analytics !== true) return {};
+      if (preferences?.version !== 1 || preferences.analytics !== true) return {};
       const value = window.sessionStorage.getItem('hqc:attribution');
       return value ? JSON.parse(value) as { landingPage?: string; referrer?: string; utm?: Record<string, string> } : {};
     } catch {
       return {};
     }
-  })();
+  };
 
   const setContextValue = (id: string, value: string | null) => {
     const field = document.getElementById(id) as HTMLInputElement | null;
     if (field) field.value = value ?? '';
   };
 
-  const currentOrStored = (key: string) => pageUrl.searchParams.has(key)
-    ? pageUrl.searchParams.get(key)
-    : storedAttribution.utm?.[key] ?? null;
-
   const populateContext = () => {
+    const attribution = readAttribution();
     setContextValue('buyer-context', pageUrl.searchParams.get('buyer'));
     setContextValue('area-context', pageUrl.searchParams.get('area'));
     setContextValue('service-context', initialService);
     setContextValue('intent-context', pageUrl.searchParams.get('intent'));
-    setContextValue('landing-page-context', storedAttribution.landingPage ?? pageUrl.href);
-    setContextValue('referrer-context', storedAttribution.referrer ?? '');
-    setContextValue('utm-source-context', currentOrStored('utm_source'));
-    setContextValue('utm-medium-context', currentOrStored('utm_medium'));
-    setContextValue('utm-campaign-context', currentOrStored('utm_campaign'));
-    setContextValue('utm-term-context', currentOrStored('utm_term'));
-    setContextValue('utm-content-context', currentOrStored('utm_content'));
-    setContextValue('utm-id-context', currentOrStored('utm_id'));
+    setContextValue('landing-page-context', attribution.landingPage ?? '');
+    setContextValue('referrer-context', attribution.referrer ?? '');
+    for (const key of ['source', 'medium', 'campaign', 'term', 'content', 'id']) {
+      setContextValue('utm-' + key + '-context', attribution.utm?.['utm_' + key] ?? '');
+    }
   };
+  window.addEventListener('hqc:cookie-preferences-updated', populateContext);
+  window.addEventListener('storage', event => {
+    if (event.key === 'hqc:cookie-preferences:v1' || event.key === null) populateContext();
+  });
   populateContext();
 
   function updateConditionalFields() {
@@ -467,16 +465,6 @@ const routeCards = [
   const submit = document.getElementById('quote-submit') as HTMLButtonElement | null;
   // With JavaScript, the submit handler refreshes the early-start box before running validation itself.
   if (form) form.noValidate = true;
-  pageUrl.searchParams.forEach((value, key) => {
-    const alreadyCaptured = Array.from(form?.elements ?? []).some((element) => element instanceof HTMLInputElement && element.name === key);
-    if (!key.startsWith('utm_') || alreadyCaptured) return;
-    const field = document.createElement('input');
-    field.type = 'hidden';
-    field.name = key;
-    field.value = value;
-    field.defaultValue = value;
-    form?.append(field);
-  });
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!submit || !message || submit.disabled) return;
@@ -486,6 +474,7 @@ const routeCards = [
     submit.disabled = true;
     submit.textContent = 'Sending…';
     message.className = 'mt-6 hidden rounded-lg p-4 text-sm';
+    populateContext();
     const payload = Object.fromEntries(new FormData(form).entries());
     try {
       window.dispatchEvent(new CustomEvent('hqc:form-stage', { detail: { id: 'routed-quote-form', stage: 'attempted' } }));

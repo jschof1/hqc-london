@@ -30,11 +30,12 @@ Plausible has a separate dataset for the named staging hostname.
 
 ## Events and limits
 
-Pageviews, phone/WhatsApp clicks, service selection, quote route
+Pageviews, phone/WhatsApp clicks, named primary and secondary calls to action, service selection, quote route
 selection and successful API responses for quote, contact, quick enquiry,
 introductory offer and feedback forms are measured. Rating and Google review
 clicks describe the existing feedback journey; they do not prove a posted review.
 An accepted form response does not prove CRM delivery or a completed booking.
+Production Plausible maps consented clicks and enquiry receipts onto the existing Website goals, with one event per interaction. The staging dataset keeps the detailed event names.
 
 Only allowlisted technical properties and fixed categories are sent. Query
 strings, fragments, referrers, campaign identifiers, person properties and form

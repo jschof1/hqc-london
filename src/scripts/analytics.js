@@ -18,10 +18,22 @@ if (dataset(location.hostname)) {
         && !(location.hostname !== previewDomain && navigator.webdriver);
     } catch { return false; }
   };
+  const productionClickGoals = {
+    phone: 'Website Phone Click',
+    email: 'Website Email Click',
+    whatsapp: 'Website WhatsApp Click',
+  };
+  const enquiryForms = new Set(['quote', 'quick', 'discount']);
   function send(name, props = {}, once) {
     if (!allowedNow() || totalEvents >= 180 || (once && seen.has(once))) return;
     const body = payload(name, props, location, document.referrer);
     if (!body) return;
+    if (body.d !== previewDomain) {
+      if (name === 'cta_clicked' && Object.hasOwn(productionClickGoals, body.p.category)) {
+        body.n = productionClickGoals[body.p.category];
+      }
+      if (name === 'form_receipt' && enquiryForms.has(body.p.form)) body.n = 'Website Enquiry Accepted';
+    }
     if (once) seen.add(once);
     totalEvents++;
     const controller = new AbortController();

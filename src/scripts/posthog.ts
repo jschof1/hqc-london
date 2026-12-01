@@ -64,6 +64,8 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
 let client: PostHog | undefined;
 let loading: Promise<void> | undefined;
 let lastPage = '';
+const trackedLinks = new Set<string>();
+const trackedCtas = new Set(['find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
 
 function capturePageview() {
   if (!client || !hasConsent() || lastPage === location.pathname) return;
@@ -79,6 +81,7 @@ async function applyPreferences() {
     client?.reset();
     lastPage = '';
     pending = new WeakSet();
+    trackedLinks.clear();
     return;
   }
   if (!client) {
@@ -140,7 +143,7 @@ window.addEventListener('hqc:form-stage', ((event: CustomEvent) => {
 
 window.addEventListener('hqc:conversion', ((event: CustomEvent) => {
   const { event: name, ...properties } = event.detail || {};
-  if (!client || !hasConsent() || !allowedEvents.has(name) || name.endsWith('_submitted')) return;
+  if (!client || !hasConsent() || !allowedEvents.has(name) || name.endsWith('_submitted') || trackedCtas.has(name)) return;
   client.capture(name, properties);
 }) as EventListener);
 
@@ -151,9 +154,17 @@ document.addEventListener('click', event => {
   const star = element?.closest?.<HTMLElement>('#rating-step [data-star]');
   if (star) client.capture('feedback_rating_selected', { rating: star.dataset.star });
   if (!link) return;
-  if (link.id === 'google-review-link') client.capture('google_review_started');
-  else if (link.protocol === 'tel:') client.capture('phone_click');
-  else if (['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(link.hostname)) client.capture('whatsapp_click');
+  const action = link.dataset.track;
+  const name = action && trackedCtas.has(action) ? action
+    : link.id === 'google-review-link' ? 'google_review_started'
+    : link.protocol === 'tel:' ? 'phone_click'
+    : ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(link.hostname) ? 'whatsapp_click'
+    : undefined;
+  if (!name) return;
+  const key = name + ':' + link.protocol + link.host + link.pathname + link.hash;
+  if (trackedLinks.has(key)) return;
+  trackedLinks.add(key);
+  client.capture(name);
 });
 
 window.addEventListener('hqc:cookie-preferences-updated', applyPreferences);
