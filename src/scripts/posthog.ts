@@ -30,6 +30,30 @@ const sources = new Map([
   ['https://instagram.com/', 'instagram'], ['https://www.instagram.com/', 'instagram'],
   ['https://linkedin.com/', 'linkedin'], ['https://www.linkedin.com/', 'linkedin'],
 ]);
+const campaignSources = new Map([
+  ['google', 'google'], ['bing', 'bing'], ['facebook', 'facebook'], ['fb', 'facebook'],
+  ['instagram', 'instagram'], ['ig', 'instagram'], ['linkedin', 'linkedin'],
+]);
+
+// After the first internal navigation document.referrer is an HQC page, so
+// later pageviews and enquiries fall back to the landing attribution that the
+// consent-bound layout script keeps in this tab. Only fixed categories leave
+// the browser; the stored referrer and campaign values are never sent.
+function acquisitionSource(referrer: string | null | undefined): string {
+  const current = sources.get(referrer ?? '') ?? 'unattributed';
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem('hqc:attribution') || 'null');
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return current;
+    if (typeof stored.referrer === 'string' && stored.referrer) {
+      const landing = sources.get(stored.referrer.replace(/\/?$/, '/'));
+      if (landing) return landing;
+    }
+    const campaign = typeof stored.utm?.utm_source === 'string' ? stored.utm.utm_source.trim().toLowerCase() : '';
+    return campaignSources.get(campaign) ?? 'unattributed';
+  } catch {
+    return current;
+  }
+}
 
 // SDK-added URL, campaign, person and session-entry properties can contain
 // enquiry data. Keep only this explicit set of technical and categorical fields.
@@ -72,7 +96,7 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
     $pathname: path,
     $geoip_disable: true,
     page_type: pageType(path),
-    acquisition_source: sources.get(referrer ?? '') ?? 'unattributed',
+    acquisition_source: acquisitionSource(referrer),
     site_environment: 'production',
     tracking_version: 'hqc-posthog-v2',
   });

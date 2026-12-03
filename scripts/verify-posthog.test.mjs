@@ -7,8 +7,10 @@ import { build } from 'esbuild';
 const source = (await readFile(new URL('../src/scripts/posthog.ts', import.meta.url), 'utf8'))
   .replace("import('posthog-js')", 'loadPostHog()');
 
-async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test', delayed = false, fail = false } = {}) {
+async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test', delayed = false, fail = false, attribution } = {}) {
   const window = new EventTarget();
+  const stored = new Map(attribution === undefined ? [] : [['hqc:attribution', attribution]]);
+  window.sessionStorage = { getItem: key => stored.get(key) ?? null };
   window.hqcCookiePreferences = { analytics: false };
   const document = new EventTarget();
   const location = { hostname, origin: `https://${hostname}`, pathname: '/request-a-quote/', search: '?email=private@example.test', hash: '#private' };
@@ -223,4 +225,50 @@ test('candidate CTA controls emit each existing named click once', async () => {
     b.window.dispatchEvent(new CustomEvent('hqc:conversion', {detail: {event: name}}));
   }
   assert.deepEqual(b.captures.map(e => e.event), ['$pageview', 'find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
+});
+
+test('later pages keep the consented landing source as a fixed category only', async () => {
+  const landing = JSON.stringify({ landingPage: 'https://highqualityclean.co.uk/', referrer: 'https://www.google.co.uk',
+    utm: { utm_source: 'private@example.test', utm_campaign: 'private-campaign' } });
+  const b = await browser({ attribution: landing });
+  b.document.referrer = 'https://highqualityclean.co.uk/services/';
+  await b.consent(true);
+  b.window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'enquiry_route_selected', route: 'commercial' } }));
+  assert.deepEqual(b.captures.map(e => e.properties.acquisition_source), ['google', 'google']);
+  assert.equal(/private|https:\/\/www\.google/.test(JSON.stringify(b.captures)), false);
+});
+
+test('campaign sources map to known categories and everything else stays unattributed', async () => {
+  const cases = [
+    [{ referrer: '', utm: { utm_source: ' Facebook ' } }, 'facebook'],
+    [{ referrer: '', utm: { utm_source: 'ig' } }, 'instagram'],
+    [{ referrer: 'https://unknown.example', utm: { utm_source: 'newsletter' } }, 'unattributed'],
+    [{ referrer: 'https://evil.example/?email=private@example.test' }, 'unattributed'],
+    ['not json', 'unattributed'],
+    [undefined, 'unattributed'],
+  ];
+  for (const [value, expected] of cases) {
+    const b = await browser({ attribution: value === undefined || typeof value === 'string' ? value : JSON.stringify(value) });
+    await b.consent(true);
+    assert.equal(b.captures[0].properties.acquisition_source, expected);
+    assert.equal(/private|newsletter|unknown|evil/.test(JSON.stringify(b.captures)), false);
+  }
+});
+
+test('the tab keeps its stored first touch when a later referrer is also recognised', async () => {
+  const b = await browser({ attribution: JSON.stringify({ referrer: 'https://www.bing.com', utm: {} }) });
+  b.document.referrer = 'https://l.facebook.com/l.php?u=private';
+  await b.consent(true);
+  assert.equal(b.captures[0].properties.acquisition_source, 'bing');
+});
+
+test('stored attribution is ignored before consent and on previews', async () => {
+  const value = JSON.stringify({ referrer: 'https://www.google.com', utm: {} });
+  const pre = await browser({ attribution: value });
+  pre.sdk.capture('$pageview');
+  assert.equal(pre.captures.length, 0);
+  const preview = await browser({ attribution: value, hostname: 'analytics-check.hqc-london.pages.dev' });
+  await preview.consent(true);
+  assert.equal(preview.imports, 0);
+  assert.equal(preview.captures.length, 0);
 });
