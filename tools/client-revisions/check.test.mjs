@@ -25,7 +25,7 @@ const PKG = { name: 'site', scripts: { build: 'astro build' }, dependencies: { a
 const DEPLOY = 'https://828d0b90.hqc-london.pages.dev';
 
 // Baseline app commit, capture manifest on a side branch, then the committed packet and registry on main.
-function makeRepo({ packet: edit = (p) => p, manifest: editManifest = (m) => m } = {}) {
+function makeRepo({ packet: edit = (p) => p, manifest: editManifest = (m) => m, local = false } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'client-revisions-'));
   temps.push(root);
   sh(root, 'init', '-q', '-b', 'main');
@@ -40,9 +40,10 @@ function makeRepo({ packet: edit = (p) => p, manifest: editManifest = (m) => m }
   const baseline = commitAll(root, 'baseline');
 
   sh(root, 'checkout', '-q', '-b', 'captures');
+  const evidence = local ? { evidenceType: 'local' } : { immutableDeploymentUrl: DEPLOY };
   const capture = { sha256: sha256('jpg'), src: '/versions/captures/home.jpg' };
   const manifest = editManifest({
-    versions: [{ id: 'live', commit: baseline, immutableDeploymentUrl: DEPLOY, pages: { home: { desktop: capture, mobile: capture } } }],
+    versions: [{ id: 'live', commit: baseline, ...evidence, pages: { home: { desktop: capture, mobile: capture } } }],
   });
   write(root, 'review/public/versions/manifest.json', typeof manifest === 'string' ? manifest : JSON.stringify(manifest));
   const manifestCommit = commitAll(root, 'captures');
@@ -63,7 +64,7 @@ function makeRepo({ packet: edit = (p) => p, manifest: editManifest = (m) => m }
   commitAll(root, 'freeze packet only');
   write(root, 'revisions/versions.json', JSON.stringify({
     schemaVersion: 1,
-    versions: [{ id: 'live', commit: baseline, immutableDeploymentUrl: DEPLOY, reviewUrl: 'https://review.highqualityclean.co.uk/versions/', captureManifest: { commit: manifestCommit, path: 'review/public/versions/manifest.json' } }],
+    versions: [{ id: 'live', commit: baseline, ...evidence, ...(local ? {} : { reviewUrl: 'https://review.highqualityclean.co.uk/versions/' }), captureManifest: { commit: manifestCommit, path: 'review/public/versions/manifest.json' } }],
   }));
   commitAll(root, 'register capture evidence');
   return root;
@@ -193,6 +194,20 @@ test('capture manifest evidence is read from git, not trusted', () => {
   expectFail(run(missing), /not found in capture manifest/);
   const broken = makeRepo({ manifest: () => '{not json' });
   expectFail(run(broken), /capture manifest is not valid JSON/);
+});
+
+test('local evidence needs a matching capture manifest and cannot claim a deployment', () => {
+  expectPass(run(makeRepo({ local: true })));
+  const wrongType = makeRepo({ local: true, manifest: (m) => {
+    delete m.versions[0].evidenceType;
+    return m;
+  } });
+  expectFail(run(wrongType), /evidence type differs from registry/);
+  const wrongUrl = makeRepo({ local: true, manifest: (m) => {
+    m.versions[0].immutableDeploymentUrl = DEPLOY;
+    return m;
+  } });
+  expectFail(run(wrongUrl), /deployment URL differs from registry/);
 });
 
 test('unknown flags such as --force are rejected', () => {

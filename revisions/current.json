@@ -1,41 +1,73 @@
 {
   "schemaVersion": 1,
-  "baseline": "9c4b79cb661c40693e8955487e92fa135a1d5926",
-  "request": "Jack, 3 December 2026: the live site is main (9c4b79c). Clean up GitHub so main is the only branch and all future work happens from main. Repository instructions only; no website change. Private evidence: T3 thread on 3 December 2026.",
+  "baseline": "ede4a336724c034dd3ca3912aa72b91f40791ca9",
+  "request": "Jack, 3 December 2026: keep main as the only working and release branch and remove the private review code from the workflow. Use the existing protected merge path and record verification from the exact source without requiring the private room or a hosted preview. Private evidence: current T3 thread.",
   "requirements": [
     {
-      "id": "B01",
-      "text": "Record in AGENTS.md that main is the only long-lived branch and matches the live site, that every change starts from the latest origin/main on a short-lived branch merged by pull request, and that old branches are archived as tags under archive/2026-12-03/."
+      "id": "MR01",
+      "text": "Use main as the only working and release baseline. Allow the shortest-lived PR ref required by protected main and remove it after merge."
     },
     {
-      "id": "B02",
-      "text": "Replace the AGENTS.md instruction to maintain the review tool on the deleted codex/hqc-visual-version-review-2026-10-29 branch with the archive tag that now holds its source and captures."
+      "id": "MR02",
+      "text": "Allow exact source and dated repository-backed capture evidence without a review code, private review URL or Cloudflare preview. Keep historical evidence and full automated checks."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "B01",
-        "B02"
+        "MR02"
       ],
-      "allowDelete": false,
-      "reason": "Planning-only freeze."
+      "allowDelete": false
     },
     {
       "path": "AGENTS.md",
       "requirements": [
-        "B01",
-        "B02"
+        "MR01"
       ],
-      "allowDelete": false,
-      "reason": "Branch rule and review tool location only."
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/check.mjs",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/check.test.mjs",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/README.md",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "revisions/versions.json",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "revisions/hqc-posthog-tracking-2026-12-03.json",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
     }
   ],
   "preserve": [
-    "No change to the website application, assets, scripts, revision registry, review tool or Phase 8 production guard. The application fingerprint must still match dec01-hqc-chat-indexing-v2."
+    "Keep protected main and the required revision-controls check, exact source fingerprint, historical version records and the Phase 8 production hold. Keep recently implemented HQC tracking unchanged."
   ],
   "verification": [
-    "Run the full revision check and confirm the fingerprint still matches the live version; CI revision-controls must pass."
+    "Guard rejects missing, invalid or mismatched source evidence and continues reading old hosted records.",
+    "Record exact source and paired capture SHA-256 values from the checked build. Do not record local verification as a deployment."
   ]
 }

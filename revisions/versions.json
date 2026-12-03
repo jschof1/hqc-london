@@ -7266,6 +7266,16 @@
         "path": "tools/photo-review/public/versions/manifest.json"
       },
       "captureDate": "2026-12-01"
+    },
+    {
+      "id": "dec03-hqc-posthog-tracking",
+      "commit": "ede4a336724c034dd3ca3912aa72b91f40791ca9",
+      "evidenceType": "local",
+      "captureManifest": {
+        "commit": "935fd87d4e71d198dd04c7603395bc16b3eb1a84",
+        "path": "revisions/hqc-posthog-tracking-2026-12-03.json"
+      },
+      "captureDate": "2026-12-03"
     }
   ]
 }

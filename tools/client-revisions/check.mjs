@@ -238,13 +238,21 @@ export function registryErrors(root, registry) {
 export function versionEvidenceErrors(root, v) {
   const errors = [];
   const label = `version ${show(v.id)}`;
-  if (typeof v.immutableDeploymentUrl !== 'string' || !DEPLOYMENT_URL.test(v.immutableDeploymentUrl)) {
-    errors.push(`${label} immutableDeploymentUrl must be https://<hash>.hqc-london.pages.dev`);
-  }
-  let review = null;
-  try { review = new URL(v.reviewUrl); } catch { /* reported below */ }
-  if (!review || !review.href.startsWith(REVIEW_URL_PREFIX) || review.username || review.password) {
-    errors.push(`${label} reviewUrl must start with ${REVIEW_URL_PREFIX}`);
+  const local = v.evidenceType === 'local';
+  if (local) {
+    if (v.immutableDeploymentUrl !== undefined || v.reviewUrl !== undefined) {
+      errors.push(`${label} local evidence must omit deployment and review URLs`);
+    }
+  } else {
+    if (v.evidenceType !== undefined) errors.push(`${label} has an unknown evidenceType`);
+    if (typeof v.immutableDeploymentUrl !== 'string' || !DEPLOYMENT_URL.test(v.immutableDeploymentUrl)) {
+      errors.push(`${label} immutableDeploymentUrl must be https://<hash>.hqc-london.pages.dev`);
+    }
+    let review = null;
+    try { review = new URL(v.reviewUrl); } catch { /* reported below */ }
+    if (!review || !review.href.startsWith(REVIEW_URL_PREFIX) || review.username || review.password) {
+      errors.push(`${label} reviewUrl must start with ${REVIEW_URL_PREFIX}`);
+    }
   }
   const cm = v.captureManifest;
   if (!isPlainObject(cm) || !isCommit(root, cm.commit) || relativePathError(cm.path)) {
@@ -257,6 +265,7 @@ export function versionEvidenceErrors(root, v) {
   const entry = Array.isArray(manifest?.versions) ? manifest.versions.find((m) => isPlainObject(m) && m.id === v.id) : undefined;
   if (!entry) return [...errors, `${label} not found in capture manifest`];
   if (entry.commit !== v.commit) errors.push(`${label} capture manifest commit differs from registry`);
+  if (entry.evidenceType !== v.evidenceType) errors.push(`${label} capture manifest evidence type differs from registry`);
   if (entry.immutableDeploymentUrl !== v.immutableDeploymentUrl) errors.push(`${label} capture manifest deployment URL differs from registry`);
   const pages = isPlainObject(entry.pages) ? Object.values(entry.pages) : [];
   const captured = pages.filter((pg) => isPlainObject(pg) && ['desktop', 'mobile'].every((d) => isPlainObject(pg[d]) && HEX64.test(pg[d].sha256 ?? '')));
@@ -325,7 +334,7 @@ export function runCheck({ root, scope = false, packetPath = DEFAULT_PACKET, ver
       for (const v of matches) {
         const evidenceErrors = versionEvidenceErrors(root, v);
         errors.push(...evidenceErrors);
-        if (evidenceErrors.length === 0) lines.push(`Matches recorded version ${show(v.id)} (${v.commit.slice(0, 12)}, ${v.immutableDeploymentUrl})`);
+        if (evidenceErrors.length === 0) lines.push(`Matches recorded version ${show(v.id)} (${v.commit.slice(0, 12)}, ${v.immutableDeploymentUrl ?? 'local build evidence'})`);
       }
     }
   }

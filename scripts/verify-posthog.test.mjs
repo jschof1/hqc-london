@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import { transform } from 'esbuild';
+import { build } from 'esbuild';
 
 const source = (await readFile(new URL('../src/scripts/posthog.ts', import.meta.url), 'utf8'))
   .replace("import('posthog-js')", 'loadPostHog()');
@@ -37,17 +37,18 @@ async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test'
       if (result) captures.push(JSON.parse(JSON.stringify(result)));
     },
   };
-  const { code } = await transform(source, {
-    loader: 'ts', format: 'iife', target: 'es2022',
+  const { outputFiles } = await build({
+    stdin: { contents: source, loader: 'ts', resolveDir: new URL('../src/scripts/', import.meta.url).pathname },
+    bundle: true, write: false, format: 'iife', target: 'es2022',
     define: {
       'import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN': JSON.stringify(token),
       'import.meta.env.PUBLIC_POSTHOG_HOST': JSON.stringify('https://eu.i.posthog.com'),
     },
   });
   class HTMLFormElement {}
-  vm.runInNewContext(code, {
+  vm.runInNewContext(outputFiles[0].text, {
     HTMLFormElement,
-    window, document, location,
+    window, document, location, URL,
     loadPostHog: async () => { imports++; if (delayed) await hold; if (fail) throw new Error('blocked'); return { default: sdk }; },
   });
   const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -56,13 +57,15 @@ async function browser({ hostname = 'highqualityclean.co.uk', token = 'phc_test'
     window.dispatchEvent(new Event('hqc:cookie-preferences-updated'));
     await settle();
   };
-  return { window, document, location, HTMLFormElement, sdk, captures, consent, release, settle,
+  const interaction = (name, props) => window.dispatchEvent(new CustomEvent('hqc:analytics-interaction', { detail: { name, props } }));
+  return { window, document, location, HTMLFormElement, sdk, captures, consent, release, settle, interaction,
     get imports() { return imports; }, get initializes() { return initializes; }, get options() { return options; } };
 }
 
 test('no SDK import or queued events before consent, or after rejection', async () => {
   const b = await browser();
   b.window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'phone_click' } }));
+  b.interaction('quote_route_selected', { route: 'property' });
   await b.consent(false);
   assert.equal(b.imports, 0);
   assert.equal(b.captures.length, 0);
@@ -133,7 +136,9 @@ test('previews, localhost, other clients and missing configuration stay disabled
   for (const options of [{ hostname: 'analytics-check.hqc-london.pages.dev' }, { hostname: 'localhost' }, { hostname: 'other-client.pages.dev' }, { token: '' }]) {
     const b = await browser(options);
     await b.consent(true);
+    b.interaction('quote_route_selected', { route: 'property' });
     assert.equal(b.imports, 0);
+    assert.equal(b.captures.length, 0);
   }
 });
 
@@ -156,6 +161,48 @@ test('an unavailable SDK fails quietly without creating events', async () => {
   await b.consent(true);
   assert.equal(b.captures.length, 0);
   assert.equal(b.initializes, 0);
+});
+
+test('only consented interactions survive SDK startup, and withdrawal discards pending diagnostics', async () => {
+  const b = await browser({ delayed: true });
+  b.interaction('quote_route_selected', { route: 'residential' });
+  await b.consent(true);
+  b.interaction('form_started', { form: 'quote', route: 'residential' });
+  await b.consent(false);
+  b.interaction('form_receipt', { form: 'quote', route: 'residential' });
+  await b.consent(true);
+  b.interaction('quote_route_selected', { route: 'commercial' });
+  b.interaction('quote_service_selected', { service: 'office' });
+  b.release();
+  await b.settle();
+  assert.deepEqual(b.captures.map(e => e.properties.interaction ?? e.event), [
+    '$pageview', 'quote_route_selected', 'quote_service_selected',
+  ]);
+  assert.equal(b.captures[1].properties.route, 'commercial');
+});
+
+test('interaction transport revalidates names, properties, page and referrer classifications', async () => {
+  const b = await browser();
+  b.location.pathname = '/private@example.test';
+  b.document.referrer = 'https://www.google.co.uk/private?q=private@example.test#secret';
+  await b.consent(true);
+  b.interaction('form_preview', { form: 'quote' });
+  b.interaction('invented_event', { form: 'quote' });
+  b.interaction('form_validation', { form: 'quote', route: 'property', service: 'portfolio', step: 'identity',
+    reason: 'required', email: 'private@example.test', destination: '/private@example.test', acquisition_source: 'fake' });
+  b.sdk.capture('hqc_interaction', { interaction: 'navigation_clicked', destination: '/contact/', placement: 'header',
+    category: 'internal', referrer: 'private@example.test', page_type: 'fake', seconds: 'unbounded' });
+  b.sdk.capture('hqc_interaction', { interaction: 'invented_event' });
+  assert.equal(b.captures.length, 3);
+  assert.deepEqual(b.captures[1].properties, {
+    token: 'phc_test', distinct_id: 'anonymous-browser', $lib: 'web', $current_url: 'https://highqualityclean.co.uk/other/',
+    $pathname: '/other/', $geoip_disable: true, page_type: 'other', acquisition_source: 'google',
+    site_environment: 'production', tracking_version: 'hqc-posthog-v2', interaction: 'form_validation',
+    form: 'quote', route: 'property', service: 'portfolio', step: 'identity', reason: 'required',
+  });
+  assert.equal(b.captures[2].properties.destination, '/contact/');
+  assert.equal(b.captures[2].properties.seconds, undefined);
+  assert.equal(/private|advertising-id/.test(JSON.stringify(b.captures)), false);
 });
 
 

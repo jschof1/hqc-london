@@ -17,7 +17,7 @@ Options: `--packet <path>` (default `revisions/current.json`) and `--versions <p
 - Each `allowedFiles` entry needs an exact relative path (no globs, `..`, absolute paths or duplicates), at least one known requirement ID, and a boolean `allowDelete`. Square brackets are literal characters, so Astro dynamic routes such as `src/pages/[slug].astro` can be listed; paths are matched by exact string lookup, never as patterns. `*`, `?`, `{}`, `!` and backslashes are still rejected.
 - The baseline is compared separately with both the index and working tree. This covers committed, staged and unstaged edits, plus untracked files that are not ignored. Renames show as a delete plus an add. Every changed path must be listed, and a deletion also needs `allowDelete: true`. Output shows path counts and offending path names, never file contents.
 
-The repository must contain the baseline, registered source commits and capture-manifest commits. Use a complete Git checkout with the relevant review branch fetched; missing evidence fails closed. CI uses `fetch-depth: 0`.
+The repository must contain the baseline, registered source commits and capture-manifest commits. Missing evidence fails closed. CI uses `fetch-depth: 0`.
 
 ## Version check (full mode only)
 
@@ -25,9 +25,9 @@ The guard computes an application fingerprint: a SHA-256 over sorted paths and r
 
 The index and working application fingerprints must agree at handover, so staged drift cannot hide behind restored working files. The current fingerprint must equal the fingerprint of at least one `versions[].commit` in `revisions/versions.json`, computed from git objects using the same method. For each matching version, the guard checks the following:
 
-- `immutableDeploymentUrl` is `https://<8 hex>.hqc-london.pages.dev`.
-- `reviewUrl` starts with `https://review.highqualityclean.co.uk/versions/`.
-- The capture manifest is read from git at `captureManifest.commit:captureManifest.path`. It must contain the same version `id`, with the same `commit` and `immutableDeploymentUrl`. It needs at least one page, and every page needs desktop and mobile captures with SHA-256 values. Registry flags are not trusted on their own.
+- For local evidence, set `evidenceType: "local"` in the registry and manifest entry. Omit deployment and private review URLs. Verify deployment on the live domain after the production release.
+- Historical hosted entries retain their immutable Pages deployment and review-room URLs.
+- The capture manifest is read from git at `captureManifest.commit:captureManifest.path`. Its version ID, source commit, evidence type and any immutable deployment URL must match the registry. It needs at least one page, and every page needs desktop and mobile captures with SHA-256 values.
 
 ## Limits
 

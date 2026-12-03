@@ -1,4 +1,5 @@
 import type { PostHog, CaptureResult } from 'posthog-js';
+import { eventNames, pageType, payload, safePath, safeProps } from './analytics-contract.js';
 
 declare global {
   interface Window {
@@ -20,6 +21,15 @@ const allowedEvents = new Set([
   'find_my_service', 'request_quote', 'primary_cta', 'secondary_cta',
   'conversion_prompt_view', 'service_selector_result',
 ]);
+const interactionNames = new Set(eventNames.filter(name => name !== 'pageview' && name !== 'form_preview'));
+const sources = new Map([
+  ['https://google.com/', 'google'], ['https://www.google.com/', 'google'],
+  ['https://google.co.uk/', 'google'], ['https://www.google.co.uk/', 'google'],
+  ['https://bing.com/', 'bing'], ['https://www.bing.com/', 'bing'],
+  ['https://facebook.com/', 'facebook'], ['https://www.facebook.com/', 'facebook'], ['https://l.facebook.com/', 'facebook'],
+  ['https://instagram.com/', 'instagram'], ['https://www.instagram.com/', 'instagram'],
+  ['https://linkedin.com/', 'linkedin'], ['https://www.linkedin.com/', 'linkedin'],
+]);
 
 // SDK-added URL, campaign, person and session-entry properties can contain
 // enquiry data. Keep only this explicit set of technical and categorical fields.
@@ -39,23 +49,32 @@ const categories: Record<string, Set<string>> = {
 };
 
 function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
-  if (!event || !hasConsent() || !allowedEvents.has(event.event)) return null;
+  if (!event || !isProduction || !hasConsent() || (event.event !== 'hqc_interaction' && !allowedEvents.has(event.event))) return null;
   const input = event.properties || {};
   const properties: Record<string, unknown> = {};
   for (const key of technicalProperties) {
     if (input[key] !== undefined) properties[key] = input[key];
   }
-  for (const [key, values] of Object.entries(categories)) {
-    if (values.has(input[key])) properties[key] = input[key];
+  if (event.event === 'hqc_interaction') {
+    if (!interactionNames.has(input.interaction)) return null;
+    Object.assign(properties, safeProps(input), { interaction: input.interaction });
+  } else {
+    for (const [key, values] of Object.entries(categories)) {
+      if (values.has(input[key])) properties[key] = input[key];
+    }
+    const rating = Number(input.rating);
+    if (Number.isInteger(rating) && rating >= 1 && rating <= 5) properties.rating = rating;
   }
-  const rating = Number(input.rating);
-  if (Number.isInteger(rating) && rating >= 1 && rating <= 5) properties.rating = rating;
+  const path = safePath(location.pathname);
+  const referrer = payload('pageview', {}, location, document.referrer)?.r;
   Object.assign(properties, {
-    $current_url: location.origin + location.pathname,
-    $pathname: location.pathname,
+    $current_url: location.origin + path,
+    $pathname: path,
     $geoip_disable: true,
+    page_type: pageType(path),
+    acquisition_source: sources.get(referrer ?? '') ?? 'unattributed',
     site_environment: 'production',
-    tracking_version: 'hqc-posthog-v1',
+    tracking_version: 'hqc-posthog-v2',
   });
   event.properties = properties;
   return event;
@@ -64,6 +83,8 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
 let client: PostHog | undefined;
 let loading: Promise<void> | undefined;
 let lastPage = '';
+let ready = false;
+const pendingInteractions: Record<string, string>[] = [];
 const trackedLinks = new Set<string>();
 const trackedCtas = new Set(['find_my_service', 'request_quote', 'primary_cta', 'secondary_cta']);
 
@@ -76,6 +97,8 @@ function capturePageview() {
 async function applyPreferences() {
   if (!configured || !isProduction) return;
   if (!hasConsent()) {
+    ready = false;
+    pendingInteractions.length = 0;
     client?.opt_out_capturing();
     client?.set_config({ disable_persistence: true });
     client?.reset();
@@ -106,14 +129,31 @@ async function applyPreferences() {
       });
     }).catch(() => {
       // Analytics failure must never prevent the visitor from sending an enquiry.
-    }).finally(() => { loading = undefined; });
+    }).finally(() => {
+      loading = undefined;
+      if (!client) pendingInteractions.length = 0;
+    });
     await loading;
   }
-  if (!client || !hasConsent()) return;
+  if (!client || !hasConsent() || ready) return;
   client.set_config({ disable_persistence: false });
   client.opt_in_capturing();
+  ready = true;
   capturePageview();
+  for (const interaction of pendingInteractions.splice(0)) client.capture('hqc_interaction', interaction);
 }
+
+window.addEventListener('hqc:analytics-interaction', ((event: CustomEvent) => {
+  const { name, props } = event.detail || {};
+  if (!configured || !isProduction || !hasConsent() || !interactionNames.has(name)) return;
+  const interaction = { ...safeProps(props ?? {}), interaction: name };
+  if (ready) {
+    client?.capture('hqc_interaction', interaction);
+  } else if (pendingInteractions.length < 180) {
+    // Consent can trigger initial route and booking signals before the SDK finishes loading.
+    pendingInteractions.push(interaction);
+  }
+}) as EventListener);
 
 // A receipt is measured once per attempted form submission. Preview and error
 // events consume the attempt without recording a conversion.

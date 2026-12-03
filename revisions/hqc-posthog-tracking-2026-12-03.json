@@ -1,0 +1,51 @@
+{
+  "versions": [
+    {
+      "id": "dec03-hqc-posthog-tracking",
+      "commit": "ede4a336724c034dd3ca3912aa72b91f40791ca9",
+      "evidenceType": "local",
+      "captureDate": "2026-12-03",
+      "pages": {
+        "home": {
+          "desktop": {
+            "route": "/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "1e4f9db8719ad714037eb0f4c961fc4717720ca5360ce1e465046d207d52d780",
+            "capturedAt": "2026-12-03T12:31:12.329+00:00"
+          },
+          "mobile": {
+            "route": "/",
+            "width": 390,
+            "height": 844,
+            "sha256": "ab87ab06c15ef2aa1533e4f2ddd5dbce8f5d7c2f8cf62ef2b86732872c61185e",
+            "capturedAt": "2026-12-03T12:31:15.285+00:00"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "route": "/request-a-quote/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "c84f72109c399af7fbbca411762380a0359c0460149c75a9706f847782d4b636",
+            "capturedAt": "2026-12-03T12:31:14.716+00:00"
+          },
+          "mobile": {
+            "route": "/request-a-quote/",
+            "width": 390,
+            "height": 844,
+            "sha256": "2b8c7a277ed1ee46e5ed9b9db341e599824c91f3b8e0f2ce940b0e55e907c88a",
+            "capturedAt": "2026-12-03T12:31:15.601+00:00"
+          }
+        }
+      },
+      "checks": [
+        "The exact application build served the homepage and quote route on desktop and mobile with zero PostHog requests on localhost, even after analytics consent.",
+        "The analytics suite verified sanitization, consent withdrawal, preview isolation, routing and suppression of duplicate signals."
+      ],
+      "outstanding": [
+        "Production remains subject to Phase 8 controls. Verify a consented event in the new dedicated project only once the site is released."
+      ]
+    }
+  ]
+}

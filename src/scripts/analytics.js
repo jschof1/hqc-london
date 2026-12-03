@@ -28,14 +28,17 @@ if (dataset(location.hostname)) {
     if (!allowedNow() || totalEvents >= 180 || (once && seen.has(once))) return;
     const body = payload(name, props, location, document.referrer);
     if (!body) return;
+    if (once) seen.add(once);
+    totalEvents++;
     if (body.d !== previewDomain) {
+      if (name !== 'pageview') {
+        window.dispatchEvent(new CustomEvent('hqc:analytics-interaction', { detail: { name, props: body.p } }));
+      }
       if (name === 'cta_clicked' && Object.hasOwn(productionClickGoals, body.p.category)) {
         body.n = productionClickGoals[body.p.category];
       }
       if (name === 'form_receipt' && enquiryForms.has(body.p.form)) body.n = 'Website Enquiry Accepted';
     }
-    if (once) seen.add(once);
-    totalEvents++;
     const controller = new AbortController();
     inFlight.add(controller);
     // No retries: analytics failure never changes form behaviour or creates duplicates.
