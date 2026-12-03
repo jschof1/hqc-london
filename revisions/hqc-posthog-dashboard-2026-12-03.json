@@ -1,0 +1,53 @@
+{
+  "versions": [
+    {
+      "id": "dec03-hqc-posthog-dashboard",
+      "commit": "fe392e700368f7409ab482700d27db82fc2da452",
+      "evidenceType": "local",
+      "captureDate": "2026-12-03",
+      "pages": {
+        "home": {
+          "desktop": {
+            "route": "/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "5fb5c4fd4fa0b0feb803be52ef6aa465e4cdfaaf364d90332e23a71ccf3a55ed",
+            "capturedAt": "2026-12-03T13:15:17.019+00:00"
+          },
+          "mobile": {
+            "route": "/",
+            "width": 390,
+            "height": 844,
+            "sha256": "dd7f003b27622a80d48ed43c3f6f53f7d94ec317d67bc3ca3ab99f302e7d38eb",
+            "capturedAt": "2026-12-03T13:15:18.000+00:00"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "route": "/request-a-quote/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "c84f72109c399af7fbbca411762380a0359c0460149c75a9706f847782d4b636",
+            "capturedAt": "2026-12-03T13:15:17.459+00:00"
+          },
+          "mobile": {
+            "route": "/request-a-quote/",
+            "width": 390,
+            "height": 844,
+            "sha256": "2b8c7a277ed1ee46e5ed9b9db341e599824c91f3b8e0f2ce940b0e55e907c88a",
+            "capturedAt": "2026-12-03T13:15:18.361+00:00"
+          }
+        }
+      },
+      "checks": [
+        "The exact local build served the homepage and quote page in desktop and mobile viewports. There were no PostHog requests on localhost.",
+        "The compiled application contains only the public token for project 381052 and uses the PostHog EU ingestion host.",
+        "All 44 analytics tests passed. They cover production and consent checks, withdrawal, event sanitisation, click and receipt deduplication, and retention of first-touch attribution."
+      ],
+      "outstanding": [
+        "Cloudflare Pages release remains subject to the Phase 8 production controls. Verify arrival of a consented website event in PostHog project 381052 after production releases.",
+        "The separate dashboard Worker has its own deployment and access evidence."
+      ]
+    }
+  ]
+}
