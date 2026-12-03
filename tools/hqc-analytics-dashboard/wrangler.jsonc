@@ -1,0 +1,13 @@
+{
+  // HQC client analytics dashboard. Deploy only behind a Cloudflare Access
+  // application; see README.md. No routes are configured here on purpose: the
+  // operator attaches the Access-protected custom domain when releasing.
+  "name": "hqc-analytics-dashboard",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+  // Required secrets (wrangler secret put): ACCESS_TEAM_DOMAIN, ACCESS_AUD,
+  // ALLOWED_EMAILS, POSTHOG_QUERY_TOKEN. Missing values fail closed.
+}
