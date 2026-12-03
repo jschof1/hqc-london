@@ -28,5 +28,5 @@ pages_build_output_dir = "dist"
 # Public browser ingestion settings. Never put personal API keys here.
 
 [vars]
-PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_veag85aHUiy7QE98S6ZJPXniwcXdMbZYwcWMD2MsySfH"
+PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_uuTw6vzXSXo9tBR3vjjyZVixWjyFXaBZVLAux5z64PXL"
 PUBLIC_POSTHOG_HOST = "https://eu.i.posthog.com"

@@ -1,5 +1,11 @@
 # HQC analytics
 
+The website build configuration targets [High Quality Clean](https://eu.posthog.com/project/381052)
+(project **381052**) in the **UK Trade Leads** organization on PostHog EU.
+Production continues to use project **305883** until the new build is released
+under the existing production release controls. Historical events remain in
+project **305883**. Events collected after cutover will go to project **381052**.
+
 PostHog Wizard 2.82.0 ran on 14 October 2026 and connected EU project **305883**.
 
 - Dashboard: https://eu.posthog.com/project/305883/dashboard/1023988
@@ -17,7 +23,7 @@ The original wizard report describes its generated draft, before these changes.
 Cloudflare Pages reads both public variables from `wrangler.toml` (production `vars`):
 
 ```
-PUBLIC_POSTHOG_PROJECT_TOKEN=<HQC public project token>
+PUBLIC_POSTHOG_PROJECT_TOKEN=<High Quality Clean project 381052 public token>
 PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
 ```
 
@@ -47,6 +53,9 @@ Run `npm run test:forms`, `npm run test:analytics`, and `npm run build`.
 Browser checks cover initial/rejected consent, accept/withdraw/reaccept, navigation,
 duplicate capture, URL/property filtering, previews, SDK failure and form success.
 Use mocked form endpoints for tests; do not create real customer enquiries.
+Verify that the compiled preview uses the configured public project token and
+EU ingestion host. After release, verify a consented event in project **381052**
+from the canonical production hostname.
 
 To disable collection, remove the public token from the Wrangler production variables
 and deploy again, or revert the integration commits. Existing form webhooks and
