@@ -1,39 +1,41 @@
 {
   "schemaVersion": 1,
-  "baseline": "55a12918833430c3be656bb3ef81f7e75143ae0b",
-  "request": "Jack, 1 December 2026: keep the GoHighLevel chat widget on the site, and make sure everything is ready to be indexed properly with all SEO settings set up. Main-based from merged PR 19; preserve the reconciled design and routing baseline. Private evidence: parent T3 thread a84ffa7e.",
+  "baseline": "9c4b79cb661c40693e8955487e92fa135a1d5926",
+  "request": "Jack, 3 December 2026: the live site is main (9c4b79c). Clean up GitHub so main is the only branch and all future work happens from main. Repository instructions only; no website change. Private evidence: T3 thread on 3 December 2026.",
   "requirements": [
     {
-      "id": "C01",
-      "text": "Restore the existing HQC LeadConnector chat widget (verified widget 696e24618d6c38f8cfb1c78f, HQC location) on production hosts only, loaded after analytics and advertising consent, removed with its first-party storage on withdrawal, never loaded on previews or local builds, with a compact phone launcher and no automatic welcome card on phones."
+      "id": "B01",
+      "text": "Record in AGENTS.md that main is the only long-lived branch and matches the live site, that every change starts from the latest origin/main on a short-lived branch merged by pull request, and that old branches are archived as tags under archive/2026-12-03/."
     },
     {
-      "id": "C02",
-      "text": "Fix concrete technical indexing issues found in the audit: noindex the pages.dev production and preview hosts for static pages, and noindex the 404 page. Preserve the 11 priority targets, the sitemap and the four legacy aliases."
-    },
-    {
-      "id": "C03",
-      "text": "Record audit evidence, then publish and register the immutable review preview with desktop and mobile captures."
+      "id": "B02",
+      "text": "Replace the AGENTS.md instruction to maintain the review tool on the deleted codex/hqc-visual-version-review-2026-10-29 branch with the archive tag that now holds its source and captures."
     }
   ],
   "allowedFiles": [
-    { "path": "revisions/current.json", "requirements": ["C01", "C02", "C03"], "allowDelete": false, "reason": "Planning-only freeze." },
-    { "path": "src/scripts/chat-widget.js", "requirements": ["C01"], "allowDelete": false, "reason": "Consent-gated, production-only chat loader with withdrawal cleanup and phone prompt suppression." },
-    { "path": "src/components/ChatWidget.astro", "requirements": ["C01"], "allowDelete": false, "reason": "Bundle the chat loader once per page." },
-    { "path": "src/layouts/Layout.astro", "requirements": ["C01"], "allowDelete": false, "reason": "Replace the disabled-widget comment with the consent-gated component. No other layout change." },
-    { "path": "src/styles/global.css", "requirements": ["C01"], "allowDelete": false, "reason": "Replace the rule hiding the chat on phones; the obstructive welcome card is suppressed instead." },
-    { "path": "scripts/verify-chat-widget.test.mjs", "requirements": ["C01"], "allowDelete": false, "reason": "Exercise host, consent, withdrawal and phone behaviour." },
-    { "path": "scripts/verify-seo-indexing.test.mjs", "requirements": ["C02"], "allowDelete": false, "reason": "Guard host noindex rules, 404 noindex, priority targets and legacy aliases." },
-    { "path": "package.json", "requirements": ["C01", "C02"], "allowDelete": false, "reason": "Run the new tests with the existing test scripts." },
-    { "path": "public/_headers", "requirements": ["C02"], "allowDelete": false, "reason": "X-Robots-Tag noindex on pages.dev hosts, per Cloudflare Pages guidance." },
-    { "path": "src/pages/404.astro", "requirements": ["C02"], "allowDelete": false, "reason": "Mark the not-found page noindex." },
-    { "path": "phase8/CHAT_AND_INDEXING_2026-12-01.md", "requirements": ["C01", "C02", "C03"], "allowDelete": false, "reason": "Audit findings, chat consent design, verification and remaining gates." },
-    { "path": "revisions/versions.json", "requirements": ["C03"], "allowDelete": false, "reason": "Register the immutable review preview and capture evidence." }
+    {
+      "path": "revisions/current.json",
+      "requirements": [
+        "B01",
+        "B02"
+      ],
+      "allowDelete": false,
+      "reason": "Planning-only freeze."
+    },
+    {
+      "path": "AGENTS.md",
+      "requirements": [
+        "B01",
+        "B02"
+      ],
+      "allowDelete": false,
+      "reason": "Branch rule and review tool location only."
+    }
   ],
   "preserve": [
-    "Preserve the accepted copy, design, assets, forms and routing, redirects, sitemap, canonicals, schema, consent banner, analytics and attribution behaviour, no-send preview, and the Phase 8 production guard. Desktop chat keeps its configured GHL behaviour."
+    "No change to the website application, assets, scripts, revision registry, review tool or Phase 8 production guard. The application fingerprint must still match dec01-hqc-chat-indexing-v2."
   ],
   "verification": [
-    "Run guarded revision scope, forms, analytics, chat and SEO tests, preview build and full revision check. Verify the widget in Ego Browser on desktop and phone width after consent and withdrawal using a local harness only; verify the hosted preview does not load it. Capture desktop and mobile, publish the immutable preview and register it."
+    "Run the full revision check and confirm the fingerprint still matches the live version; CI revision-controls must pass."
   ]
 }
