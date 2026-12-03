@@ -275,11 +275,32 @@ ${rangeForm(days)}
 <p class="meta">${escapeHtml(dates)}${updated ? `. Updated ${escapeHtml(updated)}` : ''}. Counts only include visitors who accepted analytics cookies.</p>
 ${content}
 </main>
-<footer class="wrap"><p>Signed in as ${escapeHtml(email)}. <a href="/cdn-cgi/access/logout">Sign out</a></p></footer>`);
+<footer class="wrap"><form method="post" action="/signout"><p>Signed in as ${escapeHtml(email)}. <button type="submit" style="font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">Sign out</button></p></form></footer>`);
 }
 
 export function renderMessage(title, text) {
   return shell(title, `<main id="main" class="wrap" style="padding-top:3rem">
 <section class="state" aria-labelledby="state-title"><h1 id="state-title">${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p></section>
 </main>`);
+}
+
+// The sign-in key travels in the link's fragment (/signin#<key>), which
+// browsers never send to the server, so it cannot appear in request logs. This
+// script, the only one the dashboard serves, removes the key from the address
+// bar and history and places it in the form. Tapping the button posts it.
+export const SIGNIN_SCRIPT = "(function(){function r(){var k=location.hash.slice(1),f=document.getElementById('key'),"
+  + "g=document.getElementById('go'),b=document.getElementById('bad');history.replaceState(null,'',location.pathname);"
+  + "f.value='';g.hidden=true;b.hidden=true;"
+  + "if(/^[A-Za-z0-9_-]{32,128}$/.test(k)){f.value=k;g.hidden=false;}else{b.hidden=false;}}"
+  + "r();addEventListener('hashchange',r);})();";
+
+export function renderSignIn() {
+  return shell('Sign in', `<main id="main" class="wrap" style="padding-top:3rem">
+<section class="state" aria-labelledby="state-title"><h1 id="state-title">High Quality Clean website activity</h1>
+<form id="go" method="post" action="/signin" hidden><input type="hidden" id="key" name="key"><button type="submit">Open the dashboard</button></form>
+<p id="bad" hidden>That sign-in link doesn’t work. Open the full link you were sent, or ask UK Trade Leads for a new one.</p>
+<noscript><p>Turn on JavaScript to sign in.</p></noscript>
+</section>
+</main>
+<script>${SIGNIN_SCRIPT}</script>`);
 }

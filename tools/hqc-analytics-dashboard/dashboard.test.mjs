@@ -1,38 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { handle } from './worker.mjs';
-import { resetJwksCache } from './auth.mjs';
+import { COOKIE, MAX_AGE_S, sha256Hex } from './auth.mjs';
 import { addDays, buildQueries, clearCache, periodFor, QUERY_URL, safePath, STALE_MS } from './analytics.mjs';
 import { escapeHtml } from './page.mjs';
 
-const TEAM = 'hqc-test.cloudflareaccess.com';
-const AUD = 'a'.repeat(64);
 const NOW = Date.parse('2026-12-03T12:00:00Z');
-const env = { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, ALLOWED_EMAILS: 'pedro@example.test, Owner@Example.test', POSTHOG_QUERY_TOKEN: 'phx_secret_token' };
-
-const algorithm = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
-const keys = await crypto.subtle.generateKey(algorithm, true, ['sign', 'verify']);
-const otherKeys = await crypto.subtle.generateKey(algorithm, true, ['sign', 'verify']);
-const publicJwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'kid-1' };
+const SECRET = 's'.repeat(40);
+const LINK_KEY = 'k'.repeat(43);
+const OWNER_KEY = 'o'.repeat(43);
+const sha = value => createHash('sha256').update(value).digest('hex');
+const SIGNIN_KEYS = JSON.stringify({ [sha(LINK_KEY)]: { name: 'Pedro', email: 'pedro@example.test' }, [sha(OWNER_KEY)]: { name: 'Owner', email: 'Owner@Example.test' } });
+const env = { SESSION_SECRET: SECRET, SIGNIN_KEYS, POSTHOG_QUERY_TOKEN: 'phx_secret_token' };
+const FORM = { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-origin' };
+const post = (key, { headers = FORM, ...rest } = {}) => request('/signin', { method: 'POST', headers, body: `key=${encodeURIComponent(key)}`, ...rest });
 const b64 = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 
-async function token(claims = {}, { kid = 'kid-1', alg = 'RS256', key = keys.privateKey } = {}) {
-  const head = b64({ alg, kid, typ: 'JWT' });
-  const body = b64({ iss: `https://${TEAM}`, aud: [AUD], email: 'pedro@example.test', exp: NOW / 1000 + 600, iat: NOW / 1000 - 10, nbf: NOW / 1000 - 10, type: 'app', ...claims });
-  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${body}`));
-  return `${head}.${body}.${Buffer.from(signature).toString('base64url')}`;
+// A session cookie header as the Worker would issue it, optionally altered.
+function session({ now = NOW, key = LINK_KEY, sub = sha(key), exp = Math.floor(now / 1000) + MAX_AGE_S, secret = SECRET, payload } = {}) {
+  const body = payload ?? b64({ sub, exp });
+  return `${COOKIE}=${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
 
 const ZERO = { summary: [[0, 0, 0, 0]], trend: [], paths: [], sources: [], enquiries: [], actions: [] };
 
-function provider({ data = ZERO, status = 200, certs = 200, throws = false, shape } = {}) {
-  const calls = { certs: 0, queries: [] };
+function provider({ data = ZERO, status = 200, throws = false, shape } = {}) {
+  const calls = { queries: [] };
   const fetchImpl = async (url, init = {}) => {
-    if (url === `https://${TEAM}/cdn-cgi/access/certs`) {
-      calls.certs++;
-      return new Response(JSON.stringify({ keys: [publicJwk] }), { status: certs });
-    }
     assert.equal(url, QUERY_URL);
     assert.equal(init.method, 'POST');
     assert.equal(init.headers.authorization, 'Bearer phx_secret_token');
@@ -46,87 +42,184 @@ function provider({ data = ZERO, status = 200, certs = 200, throws = false, shap
   return { fetchImpl, calls };
 }
 
-async function request(path = '/', { jwt, method = 'GET', env: override = env, ...opts } = {}) {
-  resetJwksCache();
+async function request(path = '/', { cookie, method = 'GET', env: override = env, now = NOW, headers: extra = {}, body, ...opts } = {}) {
   clearCache();
   const p = provider(opts);
-  const headers = jwt ? { 'cf-access-jwt-assertion': jwt } : {};
-  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers }), override, { fetchImpl: p.fetchImpl, now: NOW });
+  const headers = { ...(cookie ? { cookie } : {}), ...extra };
+  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers, body, redirect: 'manual', ...(body instanceof ReadableStream ? { duplex: 'half' } : {}) }), override, { fetchImpl: p.fetchImpl, now });
   return { response, html: method === 'HEAD' ? '' : await response.text(), calls: p.calls };
 }
 
-test('valid Access token for an allowlisted email shows the dashboard', async () => {
-  const { response, html, calls } = await request('/', { jwt: await token({ email: 'OWNER@example.test' }) });
+test('a valid session for a listed person shows the dashboard', async () => {
+  const { response, html, calls } = await request('/', { cookie: session({ key: OWNER_KEY }) });
   assert.equal(response.status, 200);
   assert.match(html, /Website activity/);
   assert.match(html, /Signed in as owner@example.test/);
+  assert.match(html, /<form method="post" action="\/signout">/);
   assert.equal(calls.queries.length, 6);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.match(response.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
   assert.doesNotMatch(html, /<script|phx_|posthog\.com/i);
 });
 
-test('missing, malformed, forged, expired and wrong-claim tokens are refused before any data query', async () => {
+test('the sign-in page reads the key from the fragment and runs only its own hashed script', async () => {
+  const { response, html, calls } = await request('/signin');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
+  const script = html.match(/<script>([^<]+)<\/script>/)[1];
+  assert.match(script, /location\.hash/);
+  assert.match(script, /history\.replaceState/);
+  assert.match(script, /addEventListener\('hashchange',r\)/);
+  const hash = createHash('sha256').update(script).digest('base64');
+  assert.match(response.headers.get('content-security-policy'), new RegExp(`^default-src 'none'; script-src 'sha256-${hash.replace(/[+/]/g, '\\$&')}';`));
+  assert.match(html, /<form id="go" method="post" action="\/signin" hidden>/);
+  assert.equal(calls.queries.length, 0);
+  assert.equal((await request('/')).html.includes('<script'), false);
+});
+
+test('a valid key posted from the sign-in page sets a 400-day HttpOnly session and redirects home', async () => {
+  for (const headers of [FORM, { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://dash.example.test' }]) {
+    const { response, calls } = await post(LINK_KEY, { headers });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/');
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    const cookie = response.headers.get('set-cookie');
+    assert.match(cookie, new RegExp(`^${COOKIE}=[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE_S}$`));
+    assert.doesNotMatch(cookie, new RegExp(LINK_KEY));
+    assert.equal(calls.queries.length, 0);
+    const home = await request('/', { cookie: cookie.split(';')[0] });
+    assert.equal(home.response.status, 200);
+    assert.match(home.html, /Signed in as pedro@example.test/);
+  }
+});
+
+test('unknown, malformed, cross-site and key-in-URL sign-ins are refused without a cookie', async () => {
+  const attempts = [
+    post('x'.repeat(43)),
+    post('short'),
+    post(sha(LINK_KEY) + 'x'),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'cross-site' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-site' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example.test' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'null' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded' } }),
+    post(LINK_KEY, { headers: { ...FORM, 'content-type': 'text/plain' } }),
+    request('/signin', { method: 'POST', headers: FORM, body: `key=${LINK_KEY}&pad=${'a'.repeat(600)}` }),
+    request(`/signin/${LINK_KEY}`),
+    request('/signin', { method: 'POST', headers: FORM, body: new ReadableStream({ pull(c) { c.enqueue(new TextEncoder().encode(`key=${LINK_KEY}&`.padEnd(400, 'a'))); } }) }),
+    request(`/signin?key=${LINK_KEY}`, { method: 'PUT', headers: FORM }),
+  ];
+  for (const attempt of attempts) {
+    const { response, calls } = await attempt;
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.equal(calls.queries.length, 0);
+  }
+});
+
+test('missing, forged, expired, revoked and tampered sessions are refused before any data query', async () => {
+  const good = session();
+  const [name, value] = good.split('=');
   const cases = [
     undefined,
-    'not-a-jwt',
-    'a.b.c',
-    await token({}, { key: otherKeys.privateKey }),
-    await token({}, { alg: 'HS256' }),
-    await token({}, { kid: 'unknown' }),
-    await token({ exp: NOW / 1000 - 1 }),
-    await token({ nbf: NOW / 1000 + 3600 }),
-    await token({ iss: 'https://other.cloudflareaccess.com' }),
-    await token({ aud: ['b'.repeat(64)] }),
-    await token({ email: 'stranger@example.test' }),
-    await token({ email: undefined }),
-    await token({ type: 'org' }),
-    (await token()).replace(/\.[^.]+$/, '.AAAA'),
+    `${COOKIE}=not-a-session`,
+    `${COOKIE}=a.b.c`,
+    session({ secret: 'x'.repeat(40) }),
+    session({ exp: NOW / 1000 - 1 }),
+    session({ exp: NOW / 1000 + MAX_AGE_S * 2 }),
+    session({ sub: sha('removed-link-key-removed-link-key-00') }),
+    session({ sub: 'a'.repeat(64) }),
+    session({ payload: b64({ sub: sha(LINK_KEY) }) }),
+    session({ payload: b64('null') }),
+    `${name}=${b64({ sub: sha(OWNER_KEY), exp: NOW / 1000 + 600 })}.${value.split('.')[1]}`,
+    `hqc_session=${value}`,
+    `${good}; ${good}`,
+    `${COOKIE}=${'a'.repeat(2000)}.b`,
   ];
-  for (const jwt of cases) {
-    const { response, html, calls } = await request('/?range=7', { jwt });
-    assert.equal(response.status, 403, `expected 403 for ${String(jwt).slice(0, 20)}`);
+  for (const cookie of cases) {
+    const { response, html, calls } = await request('/?range=7', { cookie });
+    assert.equal(response.status, 403, `expected 403 for ${String(cookie).slice(0, 40)}`);
     assert.equal(calls.queries.length, 0);
     assert.doesNotMatch(html, /Visitors|Signed in/);
+    assert.match(html, /Open the personal sign-in link you were sent/);
   }
 });
 
-test('tampered payload with a valid signature from another token is refused', async () => {
-  const good = (await token()).split('.');
-  const forged = [good[0], b64({ iss: `https://${TEAM}`, aud: [AUD], email: 'stranger@example.test', exp: NOW / 1000 + 600 }), good[2]].join('.');
-  const { response } = await request('/', { jwt: forged });
-  assert.equal(response.status, 403);
+test('removing a link from SIGNIN_KEYS ends its existing sessions', async () => {
+  const cookie = session();
+  assert.equal((await request('/', { cookie })).response.status, 200);
+  const without = { ...env, SIGNIN_KEYS: JSON.stringify({ [sha(OWNER_KEY)]: { name: 'Owner' } }) };
+  assert.equal((await request('/', { cookie, env: without })).response.status, 403);
+  assert.equal((await post(LINK_KEY, { env: without })).response.status, 403);
 });
 
-test('missing or invalid Access configuration fails closed', async () => {
-  const jwt = await token();
-  for (const override of [{}, { ...env, ACCESS_AUD: 'short' }, { ...env, ACCESS_TEAM_DOMAIN: 'evil.example.com' }, { ...env, ALLOWED_EMAILS: '' }, { ...env, ALLOWED_EMAILS: 'not-an-email' }]) {
-    const { response, calls } = await request('/', { jwt, env: override });
+test('a session more than a day old is renewed for another 400 days; a fresh one is not rewritten', async () => {
+  const old = await request('/', { cookie: session({ exp: NOW / 1000 + MAX_AGE_S - 2 * 86400 }) });
+  assert.equal(old.response.status, 200);
+  const renewed = old.response.headers.get('set-cookie');
+  assert.match(renewed, new RegExp(`^${COOKIE}=.+; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE_S}$`));
+  const claims = JSON.parse(Buffer.from(renewed.split('=')[1].split('.')[0], 'base64url'));
+  assert.deepEqual(claims, { sub: sha(LINK_KEY), exp: NOW / 1000 + MAX_AGE_S });
+  assert.equal((await request('/', { cookie: session({ exp: NOW / 1000 + MAX_AGE_S - 600 }) })).response.headers.get('set-cookie'), null);
+});
+
+test('sign-out is a same-origin post that clears the session cookie', async () => {
+  for (const [method, headers] of [['GET', {}], ['POST', { 'sec-fetch-site': 'cross-site' }], ['POST', { origin: 'https://evil.example.test' }], ['POST', {}]]) {
+    const refused = await request('/signout', { cookie: session(), method, headers });
+    assert.equal(refused.response.status, 405);
+    assert.equal(refused.response.headers.get('set-cookie'), null);
+  }
+  for (const headers of [{ origin: 'https://dash.example.test' }, { origin: 'null' }]) {
+    const fallback = await request('/signout', { cookie: session(), method: 'POST', headers });
+    assert.equal(fallback.response.status, headers.origin === 'null' ? 405 : 200);
+  }
+  const { response, html } = await request('/signout', { cookie: session(), method: 'POST', headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('set-cookie'), `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  assert.match(html, /Signed out/);
+});
+
+test('missing or invalid sign-in configuration fails closed', async () => {
+  const cookie = session();
+  for (const override of [
+    {},
+    { ...env, SESSION_SECRET: 'short' },
+    { ...env, SIGNIN_KEYS: '' },
+    { ...env, SIGNIN_KEYS: '{}' },
+    { ...env, SIGNIN_KEYS: '[]' },
+    { ...env, SIGNIN_KEYS: 'not json' },
+    { ...env, SIGNIN_KEYS: JSON.stringify({ [LINK_KEY]: { name: 'Plain key, not a hash' } }) },
+    { ...env, SIGNIN_KEYS: JSON.stringify({ [sha(LINK_KEY)]: {} }) },
+  ]) {
+    const { response, calls } = await request('/', { cookie, env: override });
     assert.equal(response.status, 503);
     assert.equal(calls.queries.length, 0);
+    assert.equal((await post(LINK_KEY, { env: override })).response.status, 503);
   }
 });
 
-test('unavailable signing keys fail closed', async () => {
-  const { response, calls } = await request('/', { jwt: await token(), certs: 500 });
-  assert.equal(response.status, 503);
-  assert.equal(calls.queries.length, 0);
+test('the hash helper matches the operator script', async () => {
+  assert.equal(await sha256Hex(LINK_KEY), sha(LINK_KEY));
 });
 
-test('unauthenticated callers cannot discover other paths or methods', async () => {
-  for (const [path, method] of [['/admin', 'GET'], ['/', 'POST'], ['/api', 'GET']]) {
+test('signed-out callers cannot discover other paths or methods', async () => {
+  for (const [path, method] of [['/admin', 'GET'], ['/', 'POST'], ['/api', 'GET'], ['/cdn-cgi/access/logout', 'GET']]) {
     const { response } = await request(path, { method });
     assert.equal(response.status, 403);
   }
-  const jwt = await token();
-  assert.equal((await request('/api', { jwt })).response.status, 404);
-  assert.equal((await request('/', { jwt, method: 'POST' })).response.status, 405);
+  const cookie = session();
+  assert.equal((await request('/api', { cookie })).response.status, 404);
+  assert.equal((await request('/', { cookie, method: 'POST' })).response.status, 405);
 });
 
 test('range accepts only 7, 30 and 90 days and everything else uses 30', async () => {
-  const jwt = await token();
+  const cookie = session();
   for (const [query, days] of [['7', 7], ['30', 30], ['90', 90], ['365', 30], ['1;DROP', 30], ['', 30]]) {
-    const { html, calls } = await request(`/?range=${encodeURIComponent(query)}`, { jwt });
+    const { html, calls } = await request(`/?range=${encodeURIComponent(query)}`, { cookie });
     assert.ok(calls.queries.every(sql => sql.includes(`INTERVAL ${days * 2 + 2} DAY`) && !sql.includes('DROP')));
     assert.match(html, new RegExp(`<option value="${days}" selected>`));
   }
@@ -144,9 +237,9 @@ test('queries are aggregate, HQC production only and never select identifiers', 
 });
 
 test('provider errors and network failures show an error state without provider details', async () => {
-  const jwt = await token();
+  const cookie = session();
   for (const opts of [{ status: 500 }, { status: 401 }, { throws: true }, { shape: '{"results":"nope"}' }, { shape: 'not json' }]) {
-    const { response, html } = await request('/', { jwt, ...opts });
+    const { response, html } = await request('/', { cookie, ...opts });
     assert.equal(response.status, 502);
     assert.match(html, /Figures could not load/);
     assert.match(html, /role="alert"/);
@@ -155,14 +248,14 @@ test('provider errors and network failures show an error state without provider 
 });
 
 test('missing query token shows a not-connected state', async () => {
-  const { response, html, calls } = await request('/', { jwt: await token(), env: { ...env, POSTHOG_QUERY_TOKEN: '' } });
+  const { response, html, calls } = await request('/', { cookie: session(), env: { ...env, POSTHOG_QUERY_TOKEN: '' } });
   assert.equal(response.status, 503);
   assert.match(html, /Not connected yet/);
   assert.equal(calls.queries.length, 0);
 });
 
 test('zero data shows clear empty states', async () => {
-  const { response, html } = await request('/', { jwt: await token() });
+  const { response, html } = await request('/', { cookie: session() });
   assert.equal(response.status, 200);
   assert.match(html, /No activity yet/);
   assert.match(html, /No quote, quick enquiry or offer forms were started/);
@@ -182,7 +275,7 @@ test('populated and truncated data render labelled, escaped aggregates', async (
       ['form_validation', 'quote', 'required', 4], ['form_error', 'contact', 'server_validation', 1], ['form_error', 'x<y>', 'y', 999]],
     actions: [['phone_click', 7], ['booking_page_viewed', 3]],
   };
-  const { html } = await request('/?range=7', { jwt: await token(), data });
+  const { html } = await request('/?range=7', { cookie: session(), data });
   assert.doesNotMatch(html, /<script>alert|<img src=x|x<y>|No activity yet/);
   assert.match(html, /Other pages/);
   assert.match(html, /Top 10 shown/);
@@ -204,7 +297,7 @@ test('escapeHtml covers every HTML-significant character', () => {
 });
 
 test('page meets small-screen and accessibility layout rules', async () => {
-  const { html } = await request('/', { jwt: await token(), data: { ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2026-12-03', 1, 1]] } });
+  const { html } = await request('/', { cookie: session(), data: { ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2026-12-03', 1, 1]] } });
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
   assert.match(html, /<html lang="en-GB">/);
   assert.match(html, /class="skip" href="#main"/);
@@ -228,8 +321,8 @@ test('wrangler config keeps public URLs off and declares no routes', async () =>
   assert.equal(config.vars, undefined);
 });
 
-const jwtFor = () => token();
-const page = async (data, path = '/?range=7') => (await request(path, { jwt: await jwtFor(), data })).html;
+const cookieFor = () => session();
+const page = async (data, path = '/?range=7') => (await request(path, { cookie: cookieFor(), data })).html;
 const tile = html => html.match(/Enquiries accepted<\/dt><dd><span class="figure">([\d,]+)</)?.[1];
 
 test('headline enquiries count only quote, quick and offer forms, other forms are shown apart', async () => {
@@ -270,9 +363,9 @@ test('current, prior and daily windows share London calendar dates across DST an
   }
   // 25 Oct 2026 is the 25-hour day. Seven days to 31 Oct must be seven distinct dates, gaps filled with zero.
   const now = Date.parse('2026-10-31T23:30:00Z');
-  clearCache(); resetJwksCache();
+  clearCache();
   const p = provider({ data: { ...ZERO, summary: [[2, 3, 0, 0]], trend: [['2026-10-25', 1, 2], ['2026-10-31', 1, 1]] } });
-  const response = await handle(new Request('https://dash.example.test/?range=7', { headers: { 'cf-access-jwt-assertion': await token({ exp: now / 1000 + 600, iat: now / 1000 - 10, nbf: now / 1000 - 10 }) } }), env, { fetchImpl: p.fetchImpl, now });
+  const response = await handle(new Request('https://dash.example.test/?range=7', { headers: { cookie: session({ now }) } }), env, { fetchImpl: p.fetchImpl, now });
   const html = await response.text();
   const days = [...html.matchAll(/<tr><th scope="row">(\d+ \w+)<\/th><td class="n">(\d+)<\/td><td class="n">(\d+)</g)].map(m => m.slice(1).join(' '));
   assert.deepEqual(days, ['25 Oct 1 2', '26 Oct 0 0', '27 Oct 0 0', '28 Oct 0 0', '29 Oct 0 0', '30 Oct 0 0', '31 Oct 1 1']);
@@ -281,7 +374,7 @@ test('current, prior and daily windows share London calendar dates across DST an
 });
 
 test('wrong provider row shapes fail as unavailable instead of rendering zeros', async () => {
-  const jwt = await jwtFor();
+  const cookie = cookieFor();
   for (const data of [
     { ...ZERO, summary: [] },
     { ...ZERO, summary: [[1, 2, 3]] },
@@ -296,7 +389,7 @@ test('wrong provider row shapes fail as unavailable instead of rendering zeros',
     { ...ZERO, actions: [['<b>x</b>', 2]] },
     { ...ZERO, actions: [{ action: 'phone_click', total: 1 }] },
   ]) {
-    const { response, html } = await request('/?range=7', { jwt, data });
+    const { response, html } = await request('/?range=7', { cookie, data });
     assert.equal(response.status, 502, JSON.stringify(data));
     assert.match(html, /Figures could not load/);
     assert.doesNotMatch(html, /At a glance|No activity yet/);
@@ -304,13 +397,12 @@ test('wrong provider row shapes fail as unavailable instead of rendering zeros',
 });
 
 test('a provider failure after a good load shows labelled stale figures, then unavailable after a day', async () => {
-  clearCache(); resetJwksCache();
+  clearCache();
   const good = provider({ data: { ...ZERO, summary: [[4, 9, 0, 0]] } });
   const bad = provider({ status: 500 });
   const call = async (fetchImpl, now) => {
-    const jwt = await token({ exp: now / 1000 + 600, iat: now / 1000 - 10, nbf: now / 1000 - 10 });
-    resetJwksCache();
-    const response = await handle(new Request('https://dash.example.test/?range=30', { headers: { 'cf-access-jwt-assertion': jwt } }), env, { fetchImpl, now });
+    const cookie = session({ now });
+        const response = await handle(new Request('https://dash.example.test/?range=30', { headers: { cookie } }), env, { fetchImpl, now });
     return { status: response.status, html: await response.text() };
   };
   assert.equal((await call(good.fetchImpl, NOW)).status, 200);
@@ -355,7 +447,7 @@ test('every page has one h1 and every dashboard section is headed for navigation
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const status of [403, 503]) {
-    const message = (await request('/', { env: status === 503 ? {} : env, jwt: status === 503 ? await jwtFor() : undefined })).html;
+    const message = (await request('/', { env: status === 503 ? {} : env, cookie: status === 503 ? cookieFor() : undefined })).html;
     assert.equal((message.match(/<h1[ >]/g) ?? []).length, 1);
   }
 });
@@ -381,14 +473,14 @@ test('a visitor seen on several unknown pages or sources is counted once in the 
 });
 
 test('two provider rows for one displayed bucket fail rather than add distinct visitors', async () => {
-  const jwt = await jwtFor();
+  const cookie = cookieFor();
   for (const data of [
     { ...ZERO, paths: [['/admin/', 2, 1], ['/private/', 1, 1]] },
     { ...ZERO, paths: [['/contact/', 2, 1], ['/Contact', 1, 1]] },
     { ...ZERO, sources: [['tiktok', 1, 1], ['<x>', 1, 1]] },
     { ...ZERO, sources: [['google', 3, 3], ['google', 1, 1]] },
   ]) {
-    const { response, html } = await request('/?range=7', { jwt, data });
+    const { response, html } = await request('/?range=7', { cookie, data });
     assert.equal(response.status, 502, JSON.stringify(data));
     assert.match(html, /Figures could not load/);
   }
