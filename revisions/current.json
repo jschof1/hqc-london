@@ -1,26 +1,28 @@
 {
   "schemaVersion": 1,
-  "baseline": "ba96a67beb91661cc8c7772766cfe9730334477a",
-  "request": "Jack, 3 December 2026: start again with a separate High Quality Clean PostHog project under the UK Trade Leads account and connect the HQC site to it. Jack confirmed the name. Private evidence: current 3 December T3 conversation.",
+  "baseline": "4f672591fc83e141bfb8ad8e8e40911bc22ec99d",
+  "request": "Jack, 3 December 2026: get the dedicated HQC PostHog setup on main and extend the tracking substantially. Private evidence: current T3 conversation. This adds tracking to the reviewed project cutover in PR 22.",
   "requirements": [
-    { "id": "PH01", "text": "Point the HQC website PostHog build configuration to the verified High Quality Clean project in the UK Trade Leads EU organization." },
-    { "id": "PH02", "text": "Document the new destination, cutover status, historical data boundary and verification steps." },
-    { "id": "PH03", "text": "Record a verified immutable preview and review manifest in the version registry before any handover or release." }
+    { "id": "PH04", "text": "Record allowlisted, actionable PostHog signals for acquisition, engagement, enquiry friction and booking intent using the existing website event producers." },
+    { "id": "PH05", "text": "Verify consent, sanitization, deduplication, preview isolation and reporting semantics." },
+    { "id": "PH06", "text": "Prepare the production release through protected main with exact review proof and the existing Phase 8 evidence gates." }
   ],
   "allowedFiles": [
-    { "path": "revisions/current.json", "requirements": ["PH01", "PH02", "PH03"], "allowDelete": false, "reason": "Planning-only scope freeze." },
-    { "path": "wrangler.toml", "requirements": ["PH01"], "allowDelete": false, "reason": "Replace only the public PostHog project ingestion token." },
-    { "path": "POSTHOG.md", "requirements": ["PH02"], "allowDelete": false, "reason": "Record the new project as the cutover target, and retain historical setup links." },
-    { "path": "revisions/versions.json", "requirements": ["PH03"], "allowDelete": false, "reason": "Register only independently verified immutable preview and review evidence." }
+    { "path": "revisions/current.json", "requirements": ["PH04", "PH05", "PH06"], "allowDelete": false },
+    { "path": "src/scripts/analytics.js", "requirements": ["PH04", "PH05"], "allowDelete": false },
+    { "path": "src/scripts/posthog.ts", "requirements": ["PH04", "PH05"], "allowDelete": false },
+    { "path": "scripts/verify-posthog.test.mjs", "requirements": ["PH05"], "allowDelete": false },
+    { "path": "scripts/verify-phase8-analytics.test.mjs", "requirements": ["PH05"], "allowDelete": false },
+    { "path": "POSTHOG.md", "requirements": ["PH04", "PH05"], "allowDelete": false },
+    { "path": "revisions/versions.json", "requirements": ["PH06"], "allowDelete": false }
   ],
   "preserve": [
-    "Preserve consent, withdrawal, host and event filtering, Plausible, existing forms, routes, layout and provider behavior.",
-    "Keep previous PostHog data and deployments intact. Keep the Phase 8 production hold and protected main requirements in force.",
-    "Baseline source ba96a67 matches the existing dec01-hqc-chat-indexing-v2 application. Existing production deployment: https://46c70f7a.hqc-london.pages.dev."
+    "Keep project 381052 in the EU UK Trade Leads organization. Preserve legacy event names and consent behavior, existing Plausible payloads, forms, booking and payment behavior, routing and layout.",
+    "Exclude contact details, arbitrary campaign or referrer data, query strings, fragments, form contents, replay and automatic capture. Website interactions do not prove CRM, booking or payment outcomes.",
+    "Preserve protected main and Phase 8 release guard, prior accepted sources and earlier review evidence. Previous review draft: https://dc4455d2.hqc-london.pages.dev."
   ],
   "verification": [
-    "Confirm project organization, region and token against provider readback without emitting credentials.",
-    "Run revision scope and existing analytics and form tests, and inspect compiled preview output for the new browser ingestion token.",
-    "Verify production will stay on its current destination until a protected, authorized release and attribute real traffic only after live event readback."
+    "Exercise extended instrumentation with sanitized, bounded data and consent, withdrawal, preview, duplicate and out-of-order event checks.",
+    "Run scope, analytics, mocked form and review-build checks. Register exact hosted version evidence and require successful revision-controls and Phase 8 direct acceptance evidence before production."
   ]
 }
