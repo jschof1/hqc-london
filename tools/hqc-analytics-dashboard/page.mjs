@@ -288,9 +288,11 @@ export function renderMessage(title, text) {
 // browsers never send to the server, so it cannot appear in request logs. This
 // script, the only one the dashboard serves, removes the key from the address
 // bar and history and places it in the form. Tapping the button posts it.
-export const SIGNIN_SCRIPT = "(function(){var k=location.hash.slice(1);history.replaceState(null,'',location.pathname);"
-  + "if(/^[A-Za-z0-9_-]{32,128}$/.test(k)){document.getElementById('key').value=k;document.getElementById('go').hidden=false;}"
-  + "else{document.getElementById('bad').hidden=false;}})();";
+export const SIGNIN_SCRIPT = "(function(){function r(){var k=location.hash.slice(1),f=document.getElementById('key'),"
+  + "g=document.getElementById('go'),b=document.getElementById('bad');history.replaceState(null,'',location.pathname);"
+  + "f.value='';g.hidden=true;b.hidden=true;"
+  + "if(/^[A-Za-z0-9_-]{32,128}$/.test(k)){f.value=k;g.hidden=false;}else{b.hidden=false;}}"
+  + "r();addEventListener('hashchange',r);})();";
 
 export function renderSignIn() {
   return shell('Sign in', `<main id="main" class="wrap" style="padding-top:3rem">

@@ -95,10 +95,14 @@ The private files live outside the repository, in
 
 To withdraw one person, run `signin-link.mjs revoke --hash <hash> --keys ...`
 and set `SIGNIN_KEYS` again. Cloudflare keeps secrets with each Worker
-version, so rolling back to a version from before a revocation brings that
-link and its sessions back. After any revocation, roll back only by
-redeploying the older code with the current secrets, or rotate
-`SESSION_SECRET` and re-issue the remaining links. To withdraw everyone, remove the custom domain or
+version, so rolling back to a version from before a revocation would bring
+that link back, and it could sign in afresh even after `SESSION_SECRET` is
+rotated. Every rollback deployment must therefore carry the current
+`SIGNIN_KEYS`: redeploy the older code, then set `SIGNIN_KEYS` again from the
+private keys file before anything else. Afterwards, check that each revoked
+link is refused.
+
+To withdraw everyone, remove the custom domain or
 delete the Worker. Revoke the PostHog key in PostHog.
 
 ## Checks

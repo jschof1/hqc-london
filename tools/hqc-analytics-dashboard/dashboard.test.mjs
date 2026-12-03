@@ -46,7 +46,7 @@ async function request(path = '/', { cookie, method = 'GET', env: override = env
   clearCache();
   const p = provider(opts);
   const headers = { ...(cookie ? { cookie } : {}), ...extra };
-  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers, body, redirect: 'manual' }), override, { fetchImpl: p.fetchImpl, now });
+  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers, body, redirect: 'manual', ...(body instanceof ReadableStream ? { duplex: 'half' } : {}) }), override, { fetchImpl: p.fetchImpl, now });
   return { response, html: method === 'HEAD' ? '' : await response.text(), calls: p.calls };
 }
 
@@ -60,6 +60,7 @@ test('a valid session for a listed person shows the dashboard', async () => {
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.match(response.headers.get('content-security-policy'), /default-src 'none'/);
   assert.equal(response.headers.get('set-cookie'), null);
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
   assert.doesNotMatch(html, /<script|phx_|posthog\.com/i);
 });
 
@@ -72,6 +73,7 @@ test('the sign-in page reads the key from the fragment and runs only its own has
   const script = html.match(/<script>([^<]+)<\/script>/)[1];
   assert.match(script, /location\.hash/);
   assert.match(script, /history\.replaceState/);
+  assert.match(script, /addEventListener\('hashchange',r\)/);
   const hash = createHash('sha256').update(script).digest('base64');
   assert.match(response.headers.get('content-security-policy'), new RegExp(`^default-src 'none'; script-src 'sha256-${hash.replace(/[+/]/g, '\\$&')}';`));
   assert.match(html, /<form id="go" method="post" action="\/signin" hidden>/);
@@ -108,6 +110,7 @@ test('unknown, malformed, cross-site and key-in-URL sign-ins are refused without
     post(LINK_KEY, { headers: { ...FORM, 'content-type': 'text/plain' } }),
     request('/signin', { method: 'POST', headers: FORM, body: `key=${LINK_KEY}&pad=${'a'.repeat(600)}` }),
     request(`/signin/${LINK_KEY}`),
+    request('/signin', { method: 'POST', headers: FORM, body: new ReadableStream({ pull(c) { c.enqueue(new TextEncoder().encode(`key=${LINK_KEY}&`.padEnd(400, 'a'))); } }) }),
     request(`/signin?key=${LINK_KEY}`, { method: 'PUT', headers: FORM }),
   ];
   for (const attempt of attempts) {
@@ -169,6 +172,10 @@ test('sign-out is a same-origin post that clears the session cookie', async () =
     const refused = await request('/signout', { cookie: session(), method, headers });
     assert.equal(refused.response.status, 405);
     assert.equal(refused.response.headers.get('set-cookie'), null);
+  }
+  for (const headers of [{ origin: 'https://dash.example.test' }, { origin: 'null' }]) {
+    const fallback = await request('/signout', { cookie: session(), method: 'POST', headers });
+    assert.equal(fallback.response.status, headers.origin === 'null' ? 405 : 200);
   }
   const { response, html } = await request('/signout', { cookie: session(), method: 'POST', headers: { 'sec-fetch-site': 'same-origin' } });
   assert.equal(response.status, 200);

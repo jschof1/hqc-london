@@ -25,13 +25,29 @@ function sameOrigin(request, url) {
   return request.headers.get('origin') === url.origin;
 }
 
+// Reads at most MAX_FORM_BYTES of the body, stopping early, so a large or
+// endless request cannot make the Worker hold it in memory.
 async function formKey(request) {
   const type = request.headers.get('content-type') ?? '';
-  if (!type.startsWith('application/x-www-form-urlencoded')) return '';
+  if (!type.startsWith('application/x-www-form-urlencoded') || !request.body) return '';
   if (Number(request.headers.get('content-length') ?? 0) > MAX_FORM_BYTES) return '';
-  const body = await request.text();
-  if (body.length > MAX_FORM_BYTES) return '';
-  return new URLSearchParams(body).get('key') ?? '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_FORM_BYTES) {
+      await reader.cancel().catch(() => {});
+      return '';
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new URLSearchParams(new TextDecoder().decode(bytes)).get('key') ?? '';
 }
 
 // Only the sign-in and sign-out routes answer without a session. Everything
@@ -72,7 +88,8 @@ export async function handle(request, env = {}, deps = {}) {
   const result = await loadDashboard(env, days, deps);
   const status = result.state === 'error' ? 502 : result.state === 'unconfigured' ? 503 : 200;
   const html = renderDashboard({ days, result, email: session.email });
-  return respond(status, request.method === 'HEAD' ? null : html, renew);
+  // same-origin (the page has no outside links) lets the Sign out form carry Origin for browsers without Sec-Fetch-Site.
+  return respond(status, request.method === 'HEAD' ? null : html, { ...renew, 'referrer-policy': 'same-origin' });
 }
 
 export default {
