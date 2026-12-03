@@ -1,3 +1,9 @@
+## Branches: main only (Jack, 3 December 2026)
+
+- `main` is the only long-lived branch and is what runs on `https://highqualityclean.co.uk`. Treat it as the accepted baseline.
+- Start every change from the latest `origin/main` on a short-lived branch, merge it by pull request, and let GitHub delete the branch on merge. Do not create long-lived feature, review, staging or backup branches or leave extra worktrees behind.
+- Branches that existed before 3 December 2026 are archived as tags under `archive/2026-12-03/`. Restore from a tag only when Jack asks for something from it.
+
 ## Learned User Preferences
 
 - Use non-www HTTPS as the canonical host for this site: `https://highqualityclean.co.uk`.
@@ -32,7 +38,7 @@ Use `/Users/jack/.agents/skills/client-revision-gauntlet/SKILL.md` for every cli
 ### Keep visual versions ready
 
 - Every website revision handed over or released must have an exact source commit, immutable Pages deployment, dated desktop/mobile captures of affected pages, factual change notes and outstanding items in the version review at `https://review.highqualityclean.co.uk/versions/`.
-- Maintain the review tool in `tools/photo-review/` on `codex/hqc-visual-version-review-2026-10-29` until it is deliberately integrated. Operator instructions are `tools/photo-review/VERSION_REVIEW.md` there. Do not merge that branch wholesale into production: its Phase 8 application is held.
+- The review tool's latest source and captures (about 950 MB, kept off `main`) are at tag `archive/2026-12-03/codex/hqc-visual-version-review-2026-10-29`; its operator instructions are `tools/photo-review/VERSION_REVIEW.md` there. The deployed review Worker does not depend on the branch. To add a version, check that tag out in a temporary worktree, append and deploy, push the result as a new `archive/review-<date>` tag (not a branch), then remove the worktree.
 - Append a new version to its manifest; never overwrite or delete earlier snapshots, comments or photo selections. Record capture time separately from release date. For unchanged application source, retain its existing visual version and record operational changes in the revision evidence; do not invent a new visual release.
 - After publishing and reading back the review room, update `revisions/versions.json` with the source commit, immutable deployment and the committed capture manifest. Run `npm run check:revision` before client handover or production release. `build:review` is an explicitly incomplete preview build and grants no release or handover permission.
 - The guard checks exact file scope and recorded source/manifest consistency. It does not authenticate Jack's approval, prove a live deployment or catch every unintended semantic change. Independent review, hosted readback and protected branch settings remain separate requirements. Never claim an absolute prevention guarantee.
