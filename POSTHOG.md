@@ -48,7 +48,7 @@ named events. Use the `interaction` property to build reports from these signals
 
 | Question | Signals and dimensions |
 | --- | --- |
-| Where did visits come from? | Break down `$pageview` by `acquisition_source` and `$pathname`. A source is a known referral category, or unattributed. |
+| Where did visits come from? | Break down `$pageview` by `acquisition_source` and `$pathname`. A source is a known referral category (`google`, `bing`, `facebook`, `instagram`, `linkedin`), or unattributed. |
 | Where do visitors stop enquiring? | Compare `form_started`, `form_attempted` and `form_receipt`. Filter by form, route and chosen service. |
 | What makes an enquiry difficult? | Break down `form_step`, `form_validation`, `form_error` and `form_abandoned` by step and reason where present. |
 | What prompts action? | Compare quote routes, service selection, calls to action, booking page views, Launch27 fallback clicks, offers, FAQ opens and engagement milestones. |
@@ -57,10 +57,21 @@ Use one receipt series per report. The same accepted website submission can
 produce an existing named event and an `hqc_interaction` receipt. Use CRM and
 Launch27 records to measure confirmed enquiries, completed bookings and payments.
 
+`acquisition_source` uses the first landing referrer or `utm_source` kept in
+this tab after analytics consent. Later events retain the same category. If
+storage is unavailable, it uses a recognised referrer from the current page.
+Only the fixed category is sent. Unknown sources are reported as `unattributed`.
+
 Only allowlisted technical properties, known page paths and fixed categories
 are sent. Raw referrers, query strings, fragments, campaign identifiers, person
 properties and form contents are removed. Events generated after consent may
 briefly wait for the SDK. Rejecting or withdrawing consent clears that queue.
+
+## Client dashboard
+
+`tools/hqc-analytics-dashboard` is a separate Cloudflare Worker that shows
+aggregate project **381052** figures behind Cloudflare Access. See its README
+for deployment and access setup.
 
 ## Verification and rollback
 

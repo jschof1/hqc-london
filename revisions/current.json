@@ -1,73 +1,118 @@
 {
   "schemaVersion": 1,
-  "baseline": "ede4a336724c034dd3ca3912aa72b91f40791ca9",
-  "request": "Jack, 3 December 2026: keep main as the only working and release branch and remove the private review code from the workflow. Use the existing protected merge path and record verification from the exact source without requiring the private room or a hosted preview. Private evidence: current T3 thread.",
+  "baseline": "88fde979684da4f07afca8ae786ad08781df6958",
+  "request": "Jack, 3 December 2026: finish the dedicated HQC PostHog rollout, verify tracking quality, and build a polished accessible sign-in dashboard for Pedro. Claude Opus implementation and Codex Sol independent review. Private evidence: current T3 conversation.",
   "requirements": [
     {
-      "id": "MR01",
-      "text": "Use main as the only working and release baseline. Allow the shortest-lived PR ref required by protected main and remove it after merge."
+      "id": "D01",
+      "text": "Audit and fix bounded client analytics attribution or instrumentation defects. Preserve consent, event sanitation and isolation."
     },
     {
-      "id": "MR02",
-      "text": "Allow exact source and dated repository-backed capture evidence without a review code, private review URL or Cloudflare preview. Keep historical evidence and full automated checks."
+      "id": "D02",
+      "text": "Implement a separately deployable authenticated, accessible HQC-only aggregate dashboard for PostHog project 381052."
+    },
+    {
+      "id": "D03",
+      "text": "Record source verification and actual release status. Keep the Phase 8 production guard and protected main in force."
     }
   ],
   "allowedFiles": [
     {
+      "path": "src/scripts/posthog.ts",
+      "requirements": [
+        "D01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "scripts/verify-posthog.test.mjs",
+      "requirements": [
+        "D01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "POSTHOG.md",
+      "requirements": [
+        "D01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/worker.mjs",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/page.mjs",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/analytics.mjs",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/auth.mjs",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/dashboard.test.mjs",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/wrangler.jsonc",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/README.md",
+      "requirements": [
+        "D02"
+      ],
+      "allowDelete": false
+    },
+    {
       "path": "revisions/current.json",
       "requirements": [
-        "MR02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "AGENTS.md",
-      "requirements": [
-        "MR01"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/client-revisions/check.mjs",
-      "requirements": [
-        "MR02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/client-revisions/check.test.mjs",
-      "requirements": [
-        "MR02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/client-revisions/README.md",
-      "requirements": [
-        "MR02"
+        "D03"
       ],
       "allowDelete": false
     },
     {
       "path": "revisions/versions.json",
       "requirements": [
-        "MR02"
+        "D03"
       ],
       "allowDelete": false
     },
     {
-      "path": "revisions/hqc-posthog-tracking-2026-12-03.json",
+      "path": "revisions/hqc-posthog-dashboard-2026-12-03.json",
       "requirements": [
-        "MR02"
+        "D03"
       ],
       "allowDelete": false
     }
   ],
   "preserve": [
-    "Keep protected main and the required revision-controls check, exact source fingerprint, historical version records and the Phase 8 production hold. Keep recently implemented HQC tracking unchanged."
+    "No changes to forms, booking or payment behaviour, existing public design, provider routing, earlier captures or Phase 8 guard. Browser tracking must continue to require consent and only load in production. Dashboard must fail closed without authentication and expose only HQC aggregates."
   ],
   "verification": [
-    "Guard rejects missing, invalid or mismatched source evidence and continues reading old hosted records.",
-    "Record exact source and paired capture SHA-256 values from the checked build. Do not record local verification as a deployment."
+    "Test tracked event consent, attribution and sanitisation. Test dashboard authentication, date bounds, provider failures and no data. Verify accessibility and mobile layout. Independently review implementation and confirm actual live website analytics and client dashboard status."
   ]
 }
