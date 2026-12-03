@@ -16,15 +16,25 @@ JavaScript to the browser and loads no external assets.
 
 ## Privacy and access
 
-- Each person has a private sign-in link, `/signin/<key>`. Opening it once
-  sets a signed session cookie (`__Host-hqc_session`: HttpOnly, Secure,
-  SameSite=Lax) and redirects to the dashboard, so the key leaves the address
-  bar. The session lasts 400 days and is renewed once a day while the
-  dashboard is used, so there is no code or password to enter on that device.
+- Each person has a private sign-in link, `/signin#<key>`. The key is after
+  `#`, so browsers never send it to the server and it cannot appear in
+  request logs. The sign-in page's one small script (allowed by its hash in
+  the Content Security Policy) removes the key from the address bar and
+  history. Tapping **Open the dashboard** posts it from the same site. Link
+  previews and crawlers only ever see the empty sign-in page.
+- A valid key sets a signed session cookie (`__Host-hqc_session`: HttpOnly,
+  Secure, SameSite=Lax) and redirects to the dashboard. The session lasts 400
+  days and is renewed once a day while the dashboard is used, so there is no
+  code or password to enter on that device.
 - `SIGNIN_KEYS` holds only SHA-256 hashes of the link keys, so the secret
   never contains a working link. Keys are 32 random bytes. Removing a hash
-  ends every session made from that link at once; changing `SESSION_SECRET`
-  signs everyone out.
+  ends every session made from that link as soon as the updated secret has
+  reached Cloudflare's network; changing `SESSION_SECRET` signs everyone out.
+- Sign-in and sign-out accept only a form post from this site
+  (`Sec-Fetch-Site: same-origin`, or a matching `Origin` on older browsers),
+  so another site cannot sign someone in as a different person or sign them
+  out. `GET /signin` (the sign-in page) and `POST /signout` are the only
+  routes that answer without a session.
 - Every other request is checked before routing. A missing, forged, expired
   or revoked session gets a 403 page with no data. Missing or invalid
   configuration gives a 503. There is no public, health or alternate route.
@@ -69,7 +79,8 @@ routes, so the Worker is unreachable until an operator attaches a hostname.
 The private files live outside the repository, in
 `~/.config/hqc-analytics-dashboard/` (mode 0700) on the machine that releases.
 
-1. Create a link for each person. The link is written only to `--out`:
+1. Create a link for each person. The link is written only to `--out`, and
+   `signin-link.mjs` locks the keys file while it changes it:
    `node tools/hqc-analytics-dashboard/signin-link.mjs add --name Pedro --email <email> --origin https://analytics.highqualityclean.co.uk --keys ~/.config/hqc-analytics-dashboard/signin-keys.json --out ~/.config/hqc-analytics-dashboard/pedro-link.txt`
 2. Set the secrets and deploy:
    `npx wrangler secret put SIGNIN_KEYS --config tools/hqc-analytics-dashboard/wrangler.jsonc < ~/.config/hqc-analytics-dashboard/signin-keys.json`,
@@ -83,7 +94,11 @@ The private files live outside the repository, in
    and that a valid link signs in, shows figures and keeps the session.
 
 To withdraw one person, run `signin-link.mjs revoke --hash <hash> --keys ...`
-and set `SIGNIN_KEYS` again. To withdraw everyone, remove the custom domain or
+and set `SIGNIN_KEYS` again. Cloudflare keeps secrets with each Worker
+version, so rolling back to a version from before a revocation brings that
+link and its sessions back. After any revocation, roll back only by
+redeploying the older code with the current secrets, or rotate
+`SESSION_SECRET` and re-issue the remaining links. To withdraw everyone, remove the custom domain or
 delete the Worker. Revoke the PostHog key in PostHog.
 
 ## Checks
@@ -92,9 +107,10 @@ delete the Worker. Revoke the PostHog key in PostHog.
 ~/.local/bin/mac-resource-guard run --light -- node --test tools/hqc-analytics-dashboard/dashboard.test.mjs
 ```
 
-The tests cover sign-in links (valid, unknown, malformed and non-GET), the
-session cookie's attributes, forged, expired, tampered and revoked sessions,
-daily renewal, sign-out,
+The tests cover the sign-in page and its script hash, sign-in posts (valid,
+unknown, malformed, cross-site, oversized and key-in-URL), the session
+cookie's attributes, forged, expired, tampered and revoked sessions,
+daily renewal, same-origin sign-out,
 configuration failures, London date windows across DST, headline form
 scope, wrong provider row shapes, stale fallback, the path allowlist and
 in-query path and source grouping, the comparison wording, provider

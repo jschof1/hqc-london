@@ -1,10 +1,38 @@
 import { CLEAR_COOKIE, signIn, verifySession } from './auth.mjs';
 import { loadDashboard, parseRange } from './analytics.mjs';
-import { SECURITY_HEADERS, renderDashboard, renderMessage } from './page.mjs';
+import { SECURITY_HEADERS, SIGNIN_SCRIPT, renderDashboard, renderMessage, renderSignIn } from './page.mjs';
 
 const respond = (status, html, extra = {}) => new Response(html, { status, headers: { ...SECURITY_HEADERS, ...extra } });
 const unavailable = () => respond(503, renderMessage('Sign-in unavailable', 'The sign-in check is not available right now. Try again later.'));
-const SIGNIN_PATH = /^\/signin\/([^/]*)$/;
+const badLink = () => respond(403, renderMessage('That sign-in link doesn’t work', 'It may have been replaced. Ask UK Trade Leads for a new link.'));
+const MAX_FORM_BYTES = 512;
+
+let scriptHash;
+async function signInPolicy() {
+  if (!scriptHash) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SIGNIN_SCRIPT)));
+    scriptHash = btoa(String.fromCharCode(...digest));
+  }
+  return SECURITY_HEADERS['content-security-policy'].replace("default-src 'none';", `default-src 'none'; script-src 'sha256-${scriptHash}';`);
+}
+
+// A form post from this site's own page. Modern browsers send Sec-Fetch-Site;
+// older ones fall back to Origin. Anything else (another site, a script with no
+// browser headers) is refused, so no other site can sign someone in or out.
+function sameOrigin(request, url) {
+  const site = request.headers.get('sec-fetch-site');
+  if (site) return site === 'same-origin';
+  return request.headers.get('origin') === url.origin;
+}
+
+async function formKey(request) {
+  const type = request.headers.get('content-type') ?? '';
+  if (!type.startsWith('application/x-www-form-urlencoded')) return '';
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_FORM_BYTES) return '';
+  const body = await request.text();
+  if (body.length > MAX_FORM_BYTES) return '';
+  return new URLSearchParams(body).get('key') ?? '';
+}
 
 // Only the sign-in and sign-out routes answer without a session. Everything
 // else is checked before routing, so signed-out callers learn nothing about
@@ -12,14 +40,20 @@ const SIGNIN_PATH = /^\/signin\/([^/]*)$/;
 export async function handle(request, env = {}, deps = {}) {
   const url = new URL(request.url);
 
-  const link = url.pathname.match(SIGNIN_PATH);
-  if (link) {
-    const result = request.method === 'GET' ? await signIn(link[1], env, deps) : { ok: false, status: 403 };
+  if (url.pathname === '/signin') {
+    if (request.method === 'GET') {
+      // Referrer policy same-origin lets the form post carry Origin for browsers without Sec-Fetch-Site.
+      return respond(200, renderSignIn(), { 'content-security-policy': await signInPolicy(), 'referrer-policy': 'same-origin' });
+    }
+    if (request.method !== 'POST' || !sameOrigin(request, url)) return badLink();
+    const result = await signIn(await formKey(request), env, deps);
     if (result.ok) return respond(303, null, { location: '/', 'set-cookie': result.cookie });
-    if (result.status === 503) return unavailable();
-    return respond(403, renderMessage('That sign-in link doesn’t work', 'It may have been replaced. Ask UK Trade Leads for a new link.'));
+    return result.status === 503 ? unavailable() : badLink();
   }
   if (url.pathname === '/signout') {
+    if (request.method !== 'POST' || !sameOrigin(request, url)) {
+      return respond(405, renderMessage('Not allowed', 'Use the Sign out button on the dashboard.'), { allow: 'POST' });
+    }
     return respond(200, renderMessage('Signed out', 'Open your sign-in link to see the dashboard again.'), { 'set-cookie': CLEAR_COOKIE });
   }
 

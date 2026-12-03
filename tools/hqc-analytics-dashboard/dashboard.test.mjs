@@ -14,6 +14,8 @@ const OWNER_KEY = 'o'.repeat(43);
 const sha = value => createHash('sha256').update(value).digest('hex');
 const SIGNIN_KEYS = JSON.stringify({ [sha(LINK_KEY)]: { name: 'Pedro', email: 'pedro@example.test' }, [sha(OWNER_KEY)]: { name: 'Owner', email: 'Owner@Example.test' } });
 const env = { SESSION_SECRET: SECRET, SIGNIN_KEYS, POSTHOG_QUERY_TOKEN: 'phx_secret_token' };
+const FORM = { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-origin' };
+const post = (key, { headers = FORM, ...rest } = {}) => request('/signin', { method: 'POST', headers, body: `key=${encodeURIComponent(key)}`, ...rest });
 const b64 = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 
 // A session cookie header as the Worker would issue it, optionally altered.
@@ -40,11 +42,11 @@ function provider({ data = ZERO, status = 200, throws = false, shape } = {}) {
   return { fetchImpl, calls };
 }
 
-async function request(path = '/', { cookie, method = 'GET', env: override = env, now = NOW, ...opts } = {}) {
+async function request(path = '/', { cookie, method = 'GET', env: override = env, now = NOW, headers: extra = {}, body, ...opts } = {}) {
   clearCache();
   const p = provider(opts);
-  const headers = cookie ? { cookie } : {};
-  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers, redirect: 'manual' }), override, { fetchImpl: p.fetchImpl, now });
+  const headers = { ...(cookie ? { cookie } : {}), ...extra };
+  const response = await handle(new Request(`https://dash.example.test${path}`, { method, headers, body, redirect: 'manual' }), override, { fetchImpl: p.fetchImpl, now });
   return { response, html: method === 'HEAD' ? '' : await response.text(), calls: p.calls };
 }
 
@@ -53,7 +55,7 @@ test('a valid session for a listed person shows the dashboard', async () => {
   assert.equal(response.status, 200);
   assert.match(html, /Website activity/);
   assert.match(html, /Signed in as owner@example.test/);
-  assert.match(html, /href="\/signout"/);
+  assert.match(html, /<form method="post" action="\/signout">/);
   assert.equal(calls.queries.length, 6);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.match(response.headers.get('content-security-policy'), /default-src 'none'/);
@@ -61,29 +63,59 @@ test('a valid session for a listed person shows the dashboard', async () => {
   assert.doesNotMatch(html, /<script|phx_|posthog\.com/i);
 });
 
-test('a valid sign-in link sets a 400-day HttpOnly session and redirects home without the key', async () => {
-  const { response, calls } = await request(`/signin/${LINK_KEY}`);
-  assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/');
-  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+test('the sign-in page reads the key from the fragment and runs only its own hashed script', async () => {
+  const { response, html, calls } = await request('/signin');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
-  const cookie = response.headers.get('set-cookie');
-  assert.match(cookie, new RegExp(`^${COOKIE}=[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE_S}$`));
-  assert.doesNotMatch(cookie, new RegExp(LINK_KEY));
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
+  const script = html.match(/<script>([^<]+)<\/script>/)[1];
+  assert.match(script, /location\.hash/);
+  assert.match(script, /history\.replaceState/);
+  const hash = createHash('sha256').update(script).digest('base64');
+  assert.match(response.headers.get('content-security-policy'), new RegExp(`^default-src 'none'; script-src 'sha256-${hash.replace(/[+/]/g, '\\$&')}';`));
+  assert.match(html, /<form id="go" method="post" action="\/signin" hidden>/);
   assert.equal(calls.queries.length, 0);
-  const home = await request('/', { cookie: cookie.split(';')[0] });
-  assert.equal(home.response.status, 200);
-  assert.match(home.html, /Signed in as pedro@example.test/);
+  assert.equal((await request('/')).html.includes('<script'), false);
 });
 
-test('unknown, malformed and non-GET sign-in links are refused without a cookie', async () => {
-  for (const [path, method] of [[`/signin/${'x'.repeat(43)}`, 'GET'], ['/signin/short', 'GET'], ['/signin/', 'GET'], [`/signin/${LINK_KEY}`, 'POST'], [`/signin/${LINK_KEY}`, 'HEAD'], [`/signin/${sha(LINK_KEY)}x`, 'GET']]) {
-    const { response, calls } = await request(path, { method });
-    assert.equal(response.status, 403, `${method} ${path}`);
+test('a valid key posted from the sign-in page sets a 400-day HttpOnly session and redirects home', async () => {
+  for (const headers of [FORM, { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://dash.example.test' }]) {
+    const { response, calls } = await post(LINK_KEY, { headers });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/');
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    const cookie = response.headers.get('set-cookie');
+    assert.match(cookie, new RegExp(`^${COOKIE}=[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE_S}$`));
+    assert.doesNotMatch(cookie, new RegExp(LINK_KEY));
+    assert.equal(calls.queries.length, 0);
+    const home = await request('/', { cookie: cookie.split(';')[0] });
+    assert.equal(home.response.status, 200);
+    assert.match(home.html, /Signed in as pedro@example.test/);
+  }
+});
+
+test('unknown, malformed, cross-site and key-in-URL sign-ins are refused without a cookie', async () => {
+  const attempts = [
+    post('x'.repeat(43)),
+    post('short'),
+    post(sha(LINK_KEY) + 'x'),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'cross-site' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-site' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example.test' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'null' } }),
+    post(LINK_KEY, { headers: { 'content-type': 'application/x-www-form-urlencoded' } }),
+    post(LINK_KEY, { headers: { ...FORM, 'content-type': 'text/plain' } }),
+    request('/signin', { method: 'POST', headers: FORM, body: `key=${LINK_KEY}&pad=${'a'.repeat(600)}` }),
+    request(`/signin/${LINK_KEY}`),
+    request(`/signin?key=${LINK_KEY}`, { method: 'PUT', headers: FORM }),
+  ];
+  for (const attempt of attempts) {
+    const { response, calls } = await attempt;
+    assert.equal(response.status, 403);
     assert.equal(response.headers.get('set-cookie'), null);
     assert.equal(calls.queries.length, 0);
   }
-  assert.equal((await request(`/signin/${LINK_KEY}/extra`)).response.status, 403);
 });
 
 test('missing, forged, expired, revoked and tampered sessions are refused before any data query', async () => {
@@ -119,7 +151,7 @@ test('removing a link from SIGNIN_KEYS ends its existing sessions', async () => 
   assert.equal((await request('/', { cookie })).response.status, 200);
   const without = { ...env, SIGNIN_KEYS: JSON.stringify({ [sha(OWNER_KEY)]: { name: 'Owner' } }) };
   assert.equal((await request('/', { cookie, env: without })).response.status, 403);
-  assert.equal((await request(`/signin/${LINK_KEY}`, { env: without })).response.status, 403);
+  assert.equal((await post(LINK_KEY, { env: without })).response.status, 403);
 });
 
 test('a session more than a day old is renewed for another 400 days; a fresh one is not rewritten', async () => {
@@ -132,8 +164,13 @@ test('a session more than a day old is renewed for another 400 days; a fresh one
   assert.equal((await request('/', { cookie: session({ exp: NOW / 1000 + MAX_AGE_S - 600 }) })).response.headers.get('set-cookie'), null);
 });
 
-test('sign-out clears the session cookie', async () => {
-  const { response, html } = await request('/signout', { cookie: session() });
+test('sign-out is a same-origin post that clears the session cookie', async () => {
+  for (const [method, headers] of [['GET', {}], ['POST', { 'sec-fetch-site': 'cross-site' }], ['POST', { origin: 'https://evil.example.test' }], ['POST', {}]]) {
+    const refused = await request('/signout', { cookie: session(), method, headers });
+    assert.equal(refused.response.status, 405);
+    assert.equal(refused.response.headers.get('set-cookie'), null);
+  }
+  const { response, html } = await request('/signout', { cookie: session(), method: 'POST', headers: { 'sec-fetch-site': 'same-origin' } });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('set-cookie'), `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   assert.match(html, /Signed out/);
@@ -154,7 +191,7 @@ test('missing or invalid sign-in configuration fails closed', async () => {
     const { response, calls } = await request('/', { cookie, env: override });
     assert.equal(response.status, 503);
     assert.equal(calls.queries.length, 0);
-    assert.equal((await request(`/signin/${LINK_KEY}`, { env: override })).response.status, 503);
+    assert.equal((await post(LINK_KEY, { env: override })).response.status, 503);
   }
 });
 
