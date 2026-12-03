@@ -1,118 +1,62 @@
 {
   "schemaVersion": 1,
-  "baseline": "88fde979684da4f07afca8ae786ad08781df6958",
-  "request": "Jack, 3 December 2026: finish the dedicated HQC PostHog rollout, verify tracking quality, and build a polished accessible sign-in dashboard for Pedro. Claude Opus implementation and Codex Sol independent review. Private evidence: current T3 conversation.",
+  "baseline": "07824e1a2c03c7a9df42d2111f216654e4775dc7",
+  "request": "Jack, 3 December 2026: create a root DESIGN.md and supporting High Quality Clean design documents reflecting the current accepted brand and design system. Private evidence: current T3 conversation.",
   "requirements": [
     {
-      "id": "D01",
-      "text": "Audit and fix bounded client analytics attribution or instrumentation defects. Preserve consent, event sanitation and isolation."
+      "id": "DS01",
+      "text": "Create root DESIGN.md as the canonical agent-friendly design system specification for High Quality Clean."
     },
     {
-      "id": "D02",
-      "text": "Implement a separately deployable authenticated, accessible HQC-only aggregate dashboard for PostHog project 381052."
+      "id": "DS02",
+      "text": "Update docs/design-system/DESIGN_SYSTEM.md and add supporting brand voice, copy, and cross-channel application documents."
     },
     {
-      "id": "D03",
-      "text": "Record source verification and actual release status. Keep the Phase 8 production guard and protected main in force."
+      "id": "DS03",
+      "text": "Preserve all application code, public assets, routing, forms, and Phase 8 release controls unchanged."
     }
   ],
   "allowedFiles": [
     {
-      "path": "src/scripts/posthog.ts",
-      "requirements": [
-        "D01"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "scripts/verify-posthog.test.mjs",
-      "requirements": [
-        "D01"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "POSTHOG.md",
-      "requirements": [
-        "D01"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/worker.mjs",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/page.mjs",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/analytics.mjs",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/auth.mjs",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/dashboard.test.mjs",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/wrangler.jsonc",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
-      "path": "tools/hqc-analytics-dashboard/README.md",
-      "requirements": [
-        "D02"
-      ],
-      "allowDelete": false
-    },
-    {
       "path": "revisions/current.json",
       "requirements": [
-        "D03"
+        "DS03"
       ],
       "allowDelete": false
     },
     {
-      "path": "revisions/versions.json",
+      "path": "DESIGN.md",
       "requirements": [
-        "D03"
+        "DS01"
       ],
       "allowDelete": false
     },
     {
-      "path": "revisions/hqc-posthog-dashboard-2026-12-03.json",
+      "path": "docs/design-system/DESIGN_SYSTEM.md",
       "requirements": [
-        "D03"
+        "DS02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "docs/design-system/BRAND_VOICE_AND_COPY.md",
+      "requirements": [
+        "DS02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "docs/design-system/BRAND_APPLICATIONS.md",
+      "requirements": [
+        "DS02"
       ],
       "allowDelete": false
     }
   ],
   "preserve": [
-    "No changes to forms, booking or payment behaviour, existing public design, provider routing, earlier captures or Phase 8 guard. Browser tracking must continue to require consent and only load in production. Dashboard must fail closed without authentication and expose only HQC aggregates."
+    "No changes to src/, public/, functions/, scripts/, package.json, wrangler.toml, or Phase 8 release controls. Documentation-only addition aligned with the live High Quality Clean visual and copy system."
   ],
   "verification": [
-    "Test tracked event consent, attribution and sanitisation. Test dashboard authentication, date bounds, provider failures and no data. Verify accessibility and mobile layout. Independently review implementation and confirm actual live website analytics and client dashboard status."
+    "Run npm run check:revision and verify every token, hex colour, font, asset path, and contact detail matches the current main branch."
   ]
 }
