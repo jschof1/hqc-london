@@ -24,7 +24,7 @@ test('Phase8 analytics preserves known paths and removes customer values, querie
 });
 
 function fixture(host = contract.previewDomain) {
-  const events = [], listeners = {}, documentListeners = {};
+  const events = [], interactions = [], listeners = {}, documentListeners = {};
   class Element {}
   class Form {
     id = 'routed-quote-form';
@@ -32,17 +32,18 @@ function fixture(host = contract.previewDomain) {
     querySelector() { return { value: 'Agency or Portfolio Support' }; }
   }
   const form = new Form();
-  const window = { hqcCookiePreferences: { analytics: false }, addEventListener: (name, fn) => { listeners[name] = fn; } };
+  const window = { hqcCookiePreferences: { analytics: false }, addEventListener: (name, fn) => { listeners[name] = fn; },
+    dispatchEvent: event => { interactions.push({ type: event.type, detail: JSON.parse(JSON.stringify(event.detail)) }); } };
   vm.runInNewContext(adapter, {
     location: { hostname: host, pathname: '/request-a-quote/', href: `https://${host}/request-a-quote/?private=ignored` },
     window, document: { referrer: '', addEventListener: (name, fn) => { documentListeners[name] = fn; }, getElementById: () => form,
       querySelector: () => ({ dataset: { route: 'property' } }), querySelectorAll: () => [] },
-    HTMLFormElement: Form, Element, localStorage: { getItem: () => null }, navigator: {}, performance: { now: () => 1 },
+    HTMLFormElement: Form, Element, CustomEvent, localStorage: { getItem: () => null }, navigator: {}, performance: { now: () => 1 },
     IntersectionObserver: class { observe() {} disconnect() {} }, setInterval() {}, AbortController, URL,
     fetch: async (url, options) => { events.push({ url, options, body: JSON.parse(options.body) }); },
   });
   return {
-    events, window,
+    events, interactions, window,
     emit: (name, detail) => listeners[name]?.({ detail }),
     click: (href, parent) => {
       const target = new Element();
@@ -82,10 +83,12 @@ test('real adapter gates consent, isolates previews, deduplicates receipts and h
   const count = f.events.length;
   stage('attempted'); stage('receipt');
   assert.equal(f.events.length, count);
+  assert.deepEqual(f.interactions, []);
   const unknown = fixture('unknown.example');
   unknown.window.hqcCookiePreferences.analytics = true;
   unknown.emit('hqc:cookie-preferences-updated');
   assert.equal(unknown.events.length, 0);
+  assert.deepEqual(unknown.interactions, []);
 });
 
 test('consented production clicks and accepted enquiries emit only the existing named goals', () => {
@@ -105,6 +108,36 @@ test('consented production clicks and accepted enquiries emit only the existing 
     'Website Email Click', 'Website Phone Click', 'Website WhatsApp Click', 'Website Enquiry Accepted',
   ]);
   assert.equal(f.events.some(e => ['cta_clicked', 'form_receipt', 'form_preview'].includes(e.body.n)), false);
+});
+
+test('production bridge forwards safe original interaction names after consent and deduplication', () => {
+  const f = fixture('highqualityclean.co.uk');
+  const stage = (value, reason) => f.emit('hqc:form-stage', { id: 'routed-quote-form', stage: value, reason });
+  stage('attempted');
+  f.window.hqcCookiePreferences.analytics = true;
+  f.emit('hqc:cookie-preferences-updated');
+  f.emit('hqc:cookie-preferences-updated');
+  stage('receipt');
+  f.click('tel:+44208703925', 'footer');
+  f.click('tel:+44208703925', 'footer');
+  stage('attempted'); stage('attempted'); stage('error', 'private@example.test'); stage('receipt');
+  stage('attempted'); stage('receipt'); stage('receipt');
+  f.emit('hqc:conversion', { event: 'essential_offer_cta_book' });
+  f.emit('hqc:conversion', { event: 'essential_offer_cta_book' });
+  f.window.hqcCookiePreferences.analytics = false;
+  f.emit('hqc:cookie-preferences-updated');
+  f.click('https://highqualityclean.co.uk/contact/', 'main');
+  stage('attempted'); stage('receipt');
+  assert.ok(f.interactions.every(event => event.type === 'hqc:analytics-interaction'));
+  assert.deepEqual(f.interactions.map(event => event.detail.name), [
+    'quote_route_selected', 'quote_service_selected', 'cta_clicked', 'form_started', 'form_attempted',
+    'form_error', 'form_attempted', 'form_receipt', 'offer_clicked',
+  ]);
+  const receipt = f.events.find(event => event.body.n === 'Website Enquiry Accepted').body;
+  assert.deepEqual(f.interactions.find(event => event.detail.name === 'form_receipt').detail.props, receipt.p);
+  assert.equal(receipt.p.service, 'portfolio');
+  assert.equal(f.interactions.find(event => event.detail.name === 'cta_clicked').detail.props.placement, 'footer');
+  assert.equal(JSON.stringify(f.interactions).includes('private@example.test'), false);
 });
 
 test('first touch is captured at landing-page opt-in, preserved across pages and cleared on withdrawal', async () => {

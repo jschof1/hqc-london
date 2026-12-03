@@ -43,9 +43,24 @@ clicks describe the existing feedback journey; they do not prove a posted review
 An accepted form response does not prove CRM delivery or a completed booking.
 Production Plausible maps consented clicks and enquiry receipts onto the existing Website goals, with one event per interaction. The staging dataset keeps the detailed event names.
 
-Only allowlisted technical properties and fixed categories are sent. Query
-strings, fragments, referrers, campaign identifiers, person properties and form
-contents are removed before transmission. No events are queued before consent.
+The expanded tracking sends `hqc_interaction` events alongside the existing
+named events. Use the `interaction` property to build reports from these signals:
+
+| Question | Signals and dimensions |
+| --- | --- |
+| Where did visits come from? | Break down `$pageview` by `acquisition_source` and `$pathname`. A source is a known referral category, or unattributed. |
+| Where do visitors stop enquiring? | Compare `form_started`, `form_attempted` and `form_receipt`. Filter by form, route and chosen service. |
+| What makes an enquiry difficult? | Break down `form_step`, `form_validation`, `form_error` and `form_abandoned` by step and reason where present. |
+| What prompts action? | Compare quote routes, service selection, calls to action, booking page views, Launch27 fallback clicks, offers, FAQ opens and engagement milestones. |
+
+Use one receipt series per report. The same accepted website submission can
+produce an existing named event and an `hqc_interaction` receipt. Use CRM and
+Launch27 records to measure confirmed enquiries, completed bookings and payments.
+
+Only allowlisted technical properties, known page paths and fixed categories
+are sent. Raw referrers, query strings, fragments, campaign identifiers, person
+properties and form contents are removed. Events generated after consent may
+briefly wait for the SDK. Rejecting or withdrawing consent clears that queue.
 
 ## Verification and rollback
 
