@@ -1,28 +1,73 @@
 {
   "schemaVersion": 1,
-  "baseline": "4f672591fc83e141bfb8ad8e8e40911bc22ec99d",
-  "request": "Jack, 3 December 2026: get the dedicated HQC PostHog setup on main and extend the tracking substantially. Private evidence: current T3 conversation. This adds tracking to the reviewed project cutover in PR 22.",
+  "baseline": "ede4a336724c034dd3ca3912aa72b91f40791ca9",
+  "request": "Jack, 3 December 2026: keep main as the only working and release branch and remove the private review code from the workflow. Use the existing protected merge path and record verification from the exact source without requiring the private room or a hosted preview. Private evidence: current T3 thread.",
   "requirements": [
-    { "id": "PH04", "text": "Record allowlisted, actionable PostHog signals for acquisition, engagement, enquiry friction and booking intent using the existing website event producers." },
-    { "id": "PH05", "text": "Verify consent, sanitization, deduplication, preview isolation and reporting semantics." },
-    { "id": "PH06", "text": "Prepare the production release through protected main with exact review proof and the existing Phase 8 evidence gates." }
+    {
+      "id": "MR01",
+      "text": "Use main as the only working and release baseline. Allow the shortest-lived PR ref required by protected main and remove it after merge."
+    },
+    {
+      "id": "MR02",
+      "text": "Allow exact source and dated repository-backed capture evidence without a review code, private review URL or Cloudflare preview. Keep historical evidence and full automated checks."
+    }
   ],
   "allowedFiles": [
-    { "path": "revisions/current.json", "requirements": ["PH04", "PH05", "PH06"], "allowDelete": false },
-    { "path": "src/scripts/analytics.js", "requirements": ["PH04", "PH05"], "allowDelete": false },
-    { "path": "src/scripts/posthog.ts", "requirements": ["PH04", "PH05"], "allowDelete": false },
-    { "path": "scripts/verify-posthog.test.mjs", "requirements": ["PH05"], "allowDelete": false },
-    { "path": "scripts/verify-phase8-analytics.test.mjs", "requirements": ["PH05"], "allowDelete": false },
-    { "path": "POSTHOG.md", "requirements": ["PH04", "PH05"], "allowDelete": false },
-    { "path": "revisions/versions.json", "requirements": ["PH06"], "allowDelete": false }
+    {
+      "path": "revisions/current.json",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "AGENTS.md",
+      "requirements": [
+        "MR01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/check.mjs",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/check.test.mjs",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/client-revisions/README.md",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "revisions/versions.json",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "revisions/hqc-posthog-tracking-2026-12-03.json",
+      "requirements": [
+        "MR02"
+      ],
+      "allowDelete": false
+    }
   ],
   "preserve": [
-    "Keep project 381052 in the EU UK Trade Leads organization. Preserve legacy event names and consent behavior, existing Plausible payloads, forms, booking and payment behavior, routing and layout.",
-    "Exclude contact details, arbitrary campaign or referrer data, query strings, fragments, form contents, replay and automatic capture. Website interactions do not prove CRM, booking or payment outcomes.",
-    "Preserve protected main and Phase 8 release guard, prior accepted sources and earlier review evidence. Previous review draft: https://dc4455d2.hqc-london.pages.dev."
+    "Keep protected main and the required revision-controls check, exact source fingerprint, historical version records and the Phase 8 production hold. Keep recently implemented HQC tracking unchanged."
   ],
   "verification": [
-    "Exercise extended instrumentation with sanitized, bounded data and consent, withdrawal, preview, duplicate and out-of-order event checks.",
-    "Run scope, analytics, mocked form and review-build checks. Register exact hosted version evidence and require successful revision-controls and Phase 8 direct acceptance evidence before production."
+    "Guard rejects missing, invalid or mismatched source evidence and continues reading old hosted records.",
+    "Record exact source and paired capture SHA-256 values from the checked build. Do not record local verification as a deployment."
   ]
 }
