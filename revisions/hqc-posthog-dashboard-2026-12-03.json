@@ -46,8 +46,34 @@
       ],
       "outstanding": [
         "Cloudflare Pages release remains subject to the Phase 8 production controls. Verify arrival of a consented website event in PostHog project 381052 after production releases.",
-        "The separate dashboard Worker has its own deployment and access evidence."
+        "The separate Worker needs live Cloudflare Access verification with authenticated and unauthenticated requests."
       ]
     }
-  ]
+  ],
+  "dashboardWorker": {
+    "commit": "825d0437f7fcdde2182f0d494e1bffd09213459f",
+    "captureDate": "2026-12-03",
+    "fixture": "Synthetic aggregate figures rendered with the committed dashboard template and production security headers.",
+    "pages": {
+      "desktop": {
+        "route": "/",
+        "width": 1440,
+        "height": 900,
+        "sha256": "170c0a8903877fc5bc553e5dd4c63ebdf32fc89965ab51609df3666eb2d9e562",
+        "capturedAt": "2026-12-03T13:25:00.996+00:00"
+      },
+      "mobile": {
+        "route": "/",
+        "width": 390,
+        "height": 844,
+        "sha256": "c3f0e208946fda5689a274bc63140bd776bbdd258e2e1a383da19e68254bb56a",
+        "capturedAt": "2026-12-03T13:25:01.592+00:00"
+      }
+    },
+    "checks": [
+      "Claude Opus implemented the dashboard and Codex Sol independently reviewed it.",
+      "Desktop and mobile layouts fit the viewport. The keyboard skip link focused main and the date control submitted and selected a new range.",
+      "All 18 live aggregate queries returned valid results across 7, 30 and 90 days in project 381052. No website activity was recorded."
+    ]
+  }
 }
