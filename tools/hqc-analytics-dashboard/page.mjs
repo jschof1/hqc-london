@@ -275,7 +275,7 @@ ${rangeForm(days)}
 <p class="meta">${escapeHtml(dates)}${updated ? `. Updated ${escapeHtml(updated)}` : ''}. Counts only include visitors who accepted analytics cookies.</p>
 ${content}
 </main>
-<footer class="wrap"><p>Signed in as ${escapeHtml(email)}. <a href="/cdn-cgi/access/logout">Sign out</a></p></footer>`);
+<footer class="wrap"><p>Signed in as ${escapeHtml(email)}. <a href="/signout">Sign out</a></p></footer>`);
 }
 
 export function renderMessage(title, text) {

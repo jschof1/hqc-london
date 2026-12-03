@@ -1,112 +1,115 @@
-// Cloudflare Access verification. Every request must carry a valid Access
-// application token for the configured team, application audience and an
-// allowlisted email. Anything missing, malformed or unverifiable is refused.
+// Personal sign-in links. Each person gets a private link /signin/<key>.
+// Opening it once sets a signed, HttpOnly session cookie that lasts 400 days
+// and is renewed when the dashboard is used, so they are not asked to sign in
+// again on that device.
+//
+// SIGNIN_KEYS (secret): JSON object mapping the SHA-256 hex of each link key to
+//   who it belongs to, e.g. { "<64 hex>": { "name": "Pedro", "email": "..." } }.
+//   Only hashes are stored, so the secret never contains a working link.
+//   Removing a hash ends every session made from that link at once.
+// SESSION_SECRET (secret): at least 32 characters, signs session cookies with
+//   HMAC-SHA256. Changing it signs everyone out.
+//
+// Anything missing, malformed or unverifiable is refused.
 
-const TEAM_PATTERN = /^[a-z0-9-]{1,63}\.cloudflareaccess\.com$/;
-const AUD_PATTERN = /^[a-f0-9]{64}$/;
-const EMAIL_PATTERN = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
-const JWKS_TTL_MS = 60 * 60 * 1000;
-const FORCED_REFRESH_MS = 30 * 1000;
-const CLOCK_SKEW_S = 60;
-const MAX_TOKEN_LENGTH = 8192;
+export const COOKIE = '__Host-hqc_session';
+export const MAX_AGE_S = 400 * 24 * 60 * 60;
+const RENEW_AFTER_S = 24 * 60 * 60;
+const KEY_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
+const HASH_PATTERN = /^[a-f0-9]{64}$/;
+const MAX_COOKIE_LENGTH = 1024;
+const enc = new TextEncoder();
 
-let jwksCache = new Map();
+const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-export function resetJwksCache() {
-  jwksCache = new Map();
+function fromB64url(value) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('segment');
+  const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4));
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-export function accessConfig(env = {}) {
-  const team = String(env.ACCESS_TEAM_DOMAIN ?? '').trim().toLowerCase();
-  const aud = String(env.ACCESS_AUD ?? '').trim().toLowerCase();
-  const emails = String(env.ALLOWED_EMAILS ?? '')
-    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
-  if (!TEAM_PATTERN.test(team) || !AUD_PATTERN.test(aud) || !emails.length || !emails.every(e => EMAIL_PATTERN.test(e))) {
-    return null;
+export async function sha256Hex(value) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(value)));
+  return [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hmac(secret, data) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
+}
+
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+const clean = value => (typeof value === 'string' ? value.trim().slice(0, 120) : '');
+
+export function sessionConfig(env = {}) {
+  const secret = String(env.SESSION_SECRET ?? '');
+  if (secret.length < 32) return null;
+  let parsed;
+  try { parsed = JSON.parse(String(env.SIGNIN_KEYS ?? '')); } catch { return null; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const people = new Map();
+  for (const [hash, person] of Object.entries(parsed)) {
+    if (!HASH_PATTERN.test(hash) || !person || typeof person !== 'object') return null;
+    const label = clean(person.email).toLowerCase() || clean(person.name);
+    if (!label) return null;
+    people.set(hash, label);
   }
-  return { team, aud, issuer: `https://${team}`, certs: `https://${team}/cdn-cgi/access/certs`, emails: new Set(emails) };
+  if (!people.size) return null;
+  return { secret, people };
 }
 
-function decodeSegment(segment) {
-  if (!/^[A-Za-z0-9_-]+$/.test(segment)) throw new Error('segment');
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (segment.length % 4)) % 4);
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+async function cookieValue(config, sub, now) {
+  const payload = b64url(enc.encode(JSON.stringify({ sub, exp: Math.floor(now / 1000) + MAX_AGE_S })));
+  return `${payload}.${b64url(await hmac(config.secret, payload))}`;
 }
 
-const decodeJson = segment => JSON.parse(new TextDecoder().decode(decodeSegment(segment)));
+const setCookie = value => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE_S}`;
+export const CLEAR_COOKIE = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
-async function signingKeys(config, fetchImpl, now, force) {
-  const cached = jwksCache.get(config.certs);
-  if (cached && !force && now - cached.at < JWKS_TTL_MS) return cached.keys;
-  if (cached && force && now - cached.at < FORCED_REFRESH_MS) return cached.keys;
-  const response = await fetchImpl(config.certs, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error('certs');
-  const body = await response.json();
-  if (!Array.isArray(body?.keys)) throw new Error('certs');
-  const keys = new Map();
-  for (const jwk of body.keys) {
-    if (jwk?.kty === 'RSA' && typeof jwk.kid === 'string' && typeof jwk.n === 'string' && typeof jwk.e === 'string') {
-      keys.set(jwk.kid, { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true });
-    }
-  }
-  jwksCache.set(config.certs, { at: now, keys });
-  return keys;
+function readCookie(request) {
+  const header = request.headers.get('cookie') ?? '';
+  const values = header.split(/;\s*/).filter(part => part.startsWith(`${COOKIE}=`)).map(part => part.slice(COOKIE.length + 1));
+  return values.length === 1 ? values[0] : '';
 }
 
 const deny = (status, reason) => ({ ok: false, status, reason });
 
-export async function verifyAccess(request, env, { fetchImpl = fetch, now = Date.now() } = {}) {
-  const config = accessConfig(env);
+/** Checks the session cookie. On success, `renew` holds a fresh Set-Cookie once the session is more than a day old. */
+export async function verifySession(request, env, { now = Date.now() } = {}) {
+  const config = sessionConfig(env);
   if (!config) return deny(503, 'not_configured');
-  const token = request.headers.get('cf-access-jwt-assertion') ?? '';
-  if (!token || token.length > MAX_TOKEN_LENGTH) return deny(403, 'missing');
-  const parts = token.split('.');
-  if (parts.length !== 3) return deny(403, 'malformed');
-
-  let header;
+  const raw = readCookie(request);
+  if (!raw || raw.length > MAX_COOKIE_LENGTH) return deny(403, 'missing');
+  const parts = raw.split('.');
+  if (parts.length !== 2) return deny(403, 'malformed');
   let claims;
-  let signature;
   try {
-    header = decodeJson(parts[0]);
-    claims = decodeJson(parts[1]);
-    signature = decodeSegment(parts[2]);
+    if (!sameBytes(await hmac(config.secret, parts[0]), fromB64url(parts[1]))) return deny(403, 'signature');
+    claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
   } catch {
     return deny(403, 'malformed');
   }
-  if (header?.alg !== 'RS256' || typeof header.kid !== 'string' || !claims || typeof claims !== 'object') {
-    return deny(403, 'malformed');
-  }
-
-  let jwk;
-  try {
-    jwk = (await signingKeys(config, fetchImpl, now, false)).get(header.kid)
-      ?? (await signingKeys(config, fetchImpl, now, true)).get(header.kid);
-  } catch {
-    return deny(503, 'certs_unavailable');
-  }
-  if (!jwk) return deny(403, 'unknown_key');
-
-  let valid = false;
-  try {
-    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
-  } catch {
-    valid = false;
-  }
-  if (!valid) return deny(403, 'signature');
-
   const seconds = Math.floor(now / 1000);
-  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (claims.iss !== config.issuer) return deny(403, 'issuer');
-  if (!audiences.includes(config.aud)) return deny(403, 'audience');
-  if (typeof claims.exp !== 'number' || claims.exp <= seconds) return deny(403, 'expired');
-  if (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || claims.nbf > seconds + CLOCK_SKEW_S)) return deny(403, 'not_yet_valid');
-  if (claims.iat !== undefined && (typeof claims.iat !== 'number' || claims.iat > seconds + CLOCK_SKEW_S)) return deny(403, 'not_yet_valid');
-  if (claims.type !== undefined && claims.type !== 'app') return deny(403, 'token_type');
-  const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
-  if (!email || !config.emails.has(email)) return deny(403, 'email');
-  return { ok: true, email };
+  if (!claims || typeof claims.sub !== 'string' || typeof claims.exp !== 'number') return deny(403, 'malformed');
+  if (claims.exp <= seconds || claims.exp > seconds + MAX_AGE_S + 60) return deny(403, 'expired');
+  const who = config.people.get(claims.sub);
+  if (!who) return deny(403, 'revoked');
+  const renew = claims.exp - seconds < MAX_AGE_S - RENEW_AFTER_S ? setCookie(await cookieValue(config, claims.sub, now)) : null;
+  return { ok: true, email: who, renew };
+}
+
+/** For GET /signin/<key>: a Set-Cookie header for a valid link, or a refusal. */
+export async function signIn(key, env, { now = Date.now() } = {}) {
+  const config = sessionConfig(env);
+  if (!config) return deny(503, 'not_configured');
+  if (!KEY_PATTERN.test(key)) return deny(403, 'malformed');
+  const sub = await sha256Hex(key);
+  if (!config.people.has(sub)) return deny(403, 'unknown_link');
+  return { ok: true, cookie: setCookie(await cookieValue(config, sub, now)) };
 }

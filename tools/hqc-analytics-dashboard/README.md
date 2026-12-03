@@ -16,12 +16,21 @@ JavaScript to the browser and loads no external assets.
 
 ## Privacy and access
 
-- Every request is checked before routing. The Worker verifies the Cloudflare
-  Access token in `Cf-Access-Jwt-Assertion`: RS256 signature against the
-  team's published keys, issuer, application audience, expiry, not-before and
-  an email allowlist. Anything missing or invalid gets a 403 page with no data.
-  Missing configuration or unreachable signing keys give a 503. There is no
-  public, health or alternate route.
+- Each person has a private sign-in link, `/signin/<key>`. Opening it once
+  sets a signed session cookie (`__Host-hqc_session`: HttpOnly, Secure,
+  SameSite=Lax) and redirects to the dashboard, so the key leaves the address
+  bar. The session lasts 400 days and is renewed once a day while the
+  dashboard is used, so there is no code or password to enter on that device.
+- `SIGNIN_KEYS` holds only SHA-256 hashes of the link keys, so the secret
+  never contains a working link. Keys are 32 random bytes. Removing a hash
+  ends every session made from that link at once; changing `SESSION_SECRET`
+  signs everyone out.
+- Every other request is checked before routing. A missing, forged, expired
+  or revoked session gets a 403 page with no data. Missing or invalid
+  configuration gives a 503. There is no public, health or alternate route.
+- The link is a credential. Send it only to the person it is for, on their
+  verified route, and ask them not to forward it. Anyone holding a link can
+  sign in until it is revoked.
 - Queries are fixed aggregate HogQL. The only interpolated values are the day
   count (7, 30 or 90), London dates computed by the Worker, and two fixed
   lists: the site's page allowlist, `src/data/analytics-paths.json` (bundled
@@ -48,9 +57,8 @@ Set these as Worker secrets (`npx wrangler secret put <NAME> --config tools/hqc-
 
 | Name | Value |
 | --- | --- |
-| `ACCESS_TEAM_DOMAIN` | The Zero Trust team domain, for example `<team>.cloudflareaccess.com` |
-| `ACCESS_AUD` | The Access application's Audience (AUD) tag |
-| `ALLOWED_EMAILS` | Comma-separated email addresses allowed to view the dashboard |
+| `SESSION_SECRET` | At least 32 random characters, used to sign session cookies |
+| `SIGNIN_KEYS` | JSON object of link-key hashes to `{ "name", "email" }`, made by `signin-link.mjs` |
 | `POSTHOG_QUERY_TOKEN` | A PostHog personal API key limited to project 381052 with only the `query:read` scope |
 
 `wrangler.jsonc` keeps `workers_dev` and preview URLs off and declares no
@@ -58,19 +66,25 @@ routes, so the Worker is unreachable until an operator attaches a hostname.
 
 ## Release steps
 
-1. In Cloudflare Zero Trust, create a self-hosted Access application for the
-   chosen hostname with an Allow policy for the same emails as `ALLOWED_EMAILS`.
-   Copy its AUD tag.
-2. Create the PostHog key (project 381052, `query:read` only).
-3. Set the four secrets, then deploy:
-   `npx wrangler deploy --config tools/hqc-analytics-dashboard/wrangler.jsonc`
-4. Only after the Access application exists, attach the hostname to the Worker
-   as a custom domain in the Cloudflare dashboard.
-5. Check that the hostname redirects to Access sign-in when signed out, shows
-   figures when signed in with an allowed email, and refuses another email.
+The private files live outside the repository, in
+`~/.config/hqc-analytics-dashboard/` (mode 0700) on the machine that releases.
 
-To withdraw access, remove the custom domain or delete the Worker. Revoke the
-PostHog key in PostHog.
+1. Create a link for each person. The link is written only to `--out`:
+   `node tools/hqc-analytics-dashboard/signin-link.mjs add --name Pedro --email <email> --origin https://analytics.highqualityclean.co.uk --keys ~/.config/hqc-analytics-dashboard/signin-keys.json --out ~/.config/hqc-analytics-dashboard/pedro-link.txt`
+2. Set the secrets and deploy:
+   `npx wrangler secret put SIGNIN_KEYS --config tools/hqc-analytics-dashboard/wrangler.jsonc < ~/.config/hqc-analytics-dashboard/signin-keys.json`,
+   `SESSION_SECRET` from a fresh random value (`openssl rand -base64 48`), the
+   PostHog key (project 381052, `query:read` only), then
+   `npx wrangler deploy --config tools/hqc-analytics-dashboard/wrangler.jsonc`.
+3. The hostname is attached to the Worker as a custom domain. Make sure no
+   Cloudflare Access application covers it, or Access will still ask for an
+   emailed code before the Worker is reached.
+4. Check that the hostname refuses a signed-out request and an unknown link,
+   and that a valid link signs in, shows figures and keeps the session.
+
+To withdraw one person, run `signin-link.mjs revoke --hash <hash> --keys ...`
+and set `SIGNIN_KEYS` again. To withdraw everyone, remove the custom domain or
+delete the Worker. Revoke the PostHog key in PostHog.
 
 ## Checks
 
@@ -78,8 +92,10 @@ PostHog key in PostHog.
 ~/.local/bin/mac-resource-guard run --light -- node --test tools/hqc-analytics-dashboard/dashboard.test.mjs
 ```
 
-The tests cover valid, forged, expired and wrong-claim tokens, configuration
-and signing-key failures, London date windows across DST, headline form
+The tests cover sign-in links (valid, unknown, malformed and non-GET), the
+session cookie's attributes, forged, expired, tampered and revoked sessions,
+daily renewal, sign-out,
+configuration failures, London date windows across DST, headline form
 scope, wrong provider row shapes, stale fallback, the path allowlist and
 in-query path and source grouping, the comparison wording, provider
 errors, zero and truncated data, escaping, headings and layout rules. They use a mocked PostHog response; the live
