@@ -1,62 +1,84 @@
 {
   "schemaVersion": 1,
-  "baseline": "07824e1a2c03c7a9df42d2111f216654e4775dc7",
-  "request": "Jack, 3 December 2026: create a root DESIGN.md and supporting High Quality Clean design documents reflecting the current accepted brand and design system. Private evidence: current T3 conversation.",
+  "baseline": "0bd618d0b2ea7db2f2c3e83b41349cbb68ac1c76",
+  "request": "Jack, 3 December 2026: replace the HQC analytics dashboard Cloudflare Access email-code sign-in with a free, secure personal sign-in link that keeps Pedro signed in without a code each time. Do not change the shared Trades Portal. Private evidence: current T3 conversation.",
   "requirements": [
     {
-      "id": "DS01",
-      "text": "Create root DESIGN.md as the canonical agent-friendly design system specification for High Quality Clean."
+      "id": "L01",
+      "text": "Replace Cloudflare Access verification in the dashboard Worker with hashed personal sign-in links and a signed, HttpOnly, long-lived session cookie that is renewed on use and revoked when the link is removed."
     },
     {
-      "id": "DS02",
-      "text": "Update docs/design-system/DESIGN_SYSTEM.md and add supporting brand voice, copy, and cross-channel application documents."
+      "id": "L02",
+      "text": "Add an operator script that creates a sign-in link without printing it, and document setup, revocation and release."
     },
     {
-      "id": "DS03",
-      "text": "Preserve all application code, public assets, routing, forms, and Phase 8 release controls unchanged."
+      "id": "L03",
+      "text": "Keep the dashboard figures, queries, layout and security headers unchanged apart from the sign-out link. Keep the website, Trades Portal and Phase 8 release controls unchanged."
     }
   ],
   "allowedFiles": [
     {
       "path": "revisions/current.json",
       "requirements": [
-        "DS03"
+        "L03"
       ],
       "allowDelete": false
     },
     {
-      "path": "DESIGN.md",
+      "path": "tools/hqc-analytics-dashboard/auth.mjs",
       "requirements": [
-        "DS01"
+        "L01"
       ],
       "allowDelete": false
     },
     {
-      "path": "docs/design-system/DESIGN_SYSTEM.md",
+      "path": "tools/hqc-analytics-dashboard/worker.mjs",
       "requirements": [
-        "DS02"
+        "L01"
       ],
       "allowDelete": false
     },
     {
-      "path": "docs/design-system/BRAND_VOICE_AND_COPY.md",
+      "path": "tools/hqc-analytics-dashboard/page.mjs",
       "requirements": [
-        "DS02"
+        "L01",
+        "L03"
       ],
       "allowDelete": false
     },
     {
-      "path": "docs/design-system/BRAND_APPLICATIONS.md",
+      "path": "tools/hqc-analytics-dashboard/dashboard.test.mjs",
       "requirements": [
-        "DS02"
+        "L01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/wrangler.jsonc",
+      "requirements": [
+        "L02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/README.md",
+      "requirements": [
+        "L02"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "tools/hqc-analytics-dashboard/signin-link.mjs",
+      "requirements": [
+        "L02"
       ],
       "allowDelete": false
     }
   ],
   "preserve": [
-    "No changes to src/, public/, functions/, scripts/, package.json, wrangler.toml, or Phase 8 release controls. Documentation-only addition aligned with the live High Quality Clean visual and copy system."
+    "No changes to src/, public/, functions/, scripts/, package.json, wrangler.toml, analytics.mjs or Phase 8 release controls. Dashboard queries, figures and layout stay as reviewed on 3 December 2026."
   ],
   "verification": [
-    "Run npm run check:revision and verify every token, hex colour, font, asset path, and contact detail matches the current main branch."
+    "node --test tools/hqc-analytics-dashboard/dashboard.test.mjs; npm run check:revision; independent review on another provider; live checks that signed-out and wrong-link requests are refused and a valid link signs in and stays signed in."
   ]
 }
