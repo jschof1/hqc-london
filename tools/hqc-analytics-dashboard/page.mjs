@@ -1,4 +1,4 @@
-import { ACTION_LABELS, FAILURE_LABELS, FORM_LABELS, REASON_LABELS, RANGES, SOURCE_LABELS, TOP_LIMIT } from './analytics.mjs';
+import { ACTION_LABELS, FAILURE_LABELS, FORM_LABELS, REASON_LABELS, RANGES, SOURCE_LABELS, TOP_LIMIT, TRACKING_START } from './analytics.mjs';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -8,6 +8,7 @@ const number = value => new Intl.NumberFormat('en-GB').format(value);
 const share = (value, max) => (value > 0 && max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0);
 const bar = (cls, value, max) => `<span class="${cls}" aria-hidden="true">${share(value, max) ? `<span style="width:${share(value, max)}%"></span>` : ''}</span>`;
 const dayLabel = (value, year = false) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+const longDay = value => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 const span = (from, to, year = false) => `${dayLabel(from)} to ${dayLabel(to, year)}`;
 
 const STYLES = `
@@ -40,6 +41,7 @@ h2{font-size:1.35rem;margin:0 0 .75rem}
 .totals div{border-left:3px solid var(--teal);padding-left:.75rem}
 .totals dt{color:var(--muted);font-size:.95rem}
 .totals dd{margin:0}
+td small,th small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
 h3{font-size:1.05rem;margin:1.25rem 0 .5rem}
 .figure{font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .change{display:block;color:var(--muted);font-size:.9rem}
@@ -155,6 +157,19 @@ ${model.truncated.enquiries ? '<p class="note">Showing the most common combinati
 </section>`;
 }
 
+function bookingSection(model) {
+  const { booking } = model;
+  return `<section aria-labelledby="booking-title">
+<h2 id="booking-title">Essential Clean™ booking interest</h2>
+<dl class="totals">
+<div><dt>Booking page views</dt><dd><span class="figure">${number(booking.pageViews)}</span></dd></div>
+<div><dt>Launch27 booking link clicks</dt><dd><span class="figure">${number(booking.fallbackClicks)}</span><span class="change">Opened the booking form in a new tab</span></dd></div>
+</dl>
+<p class="note">Website analytics tracks booking-page visits and clicks on the external booking link. Completed bookings and payments are recorded separately in Launch27.</p>
+<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START)}. Earlier history is unavailable in this view, not zero.`)}</p>
+</section>`;
+}
+
 function trendSection(model) {
   const { trend } = model;
   const max = Math.max(0, ...trend.map(d => d.views));
@@ -169,9 +184,13 @@ function trendSection(model) {
     ? `Daily pages viewed. The busiest day was ${day(busiest.day)} with ${number(busiest.views)}.`
     : 'No pages were viewed in this period.';
   const rows = trend.map(d => `<tr><th scope="row">${escapeHtml(day(d.day))}</th><td class="n">${number(d.visitors)}</td><td class="n">${number(d.views)}</td></tr>`).join('');
+  const coverage = model.period.start < TRACKING_START
+    ? `<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START)}. Days before then show no figures because none are available here, not because there were no visits.`)}</p>`
+    : '';
   return `<section aria-labelledby="trend-title">
 <h2 id="trend-title">Visits over time</h2>
 <p class="note" id="trend-desc">${escapeHtml(description)}</p>
+${coverage}
 <svg class="chart" viewBox="0 0 ${width} 100" preserveAspectRatio="none" role="img" aria-labelledby="trend-title trend-desc" focusable="false">${bars}</svg>
 <div class="axis" aria-hidden="true"><span>${escapeHtml(trend[0] ? day(trend[0].day) : '')}</span><span>${escapeHtml(trend.at(-1) ? day(trend.at(-1).day) : '')}</span></div>
 <details><summary>Daily figures</summary>
@@ -183,14 +202,15 @@ function trendSection(model) {
 </section>`;
 }
 
-function table({ id, caption, head, rows, empty, truncated }) {
+function table({ id, caption, head, rows, empty, truncated, note = '' }) {
   const body = rows.length ? `<div class="scroll" role="region" aria-labelledby="${id}" tabindex="0"><table aria-labelledby="${id}">
 <thead><tr>${head}</tr></thead>
 <tbody>${rows.join('')}</tbody></table></div>
 ${truncated ? `<p class="note">Top ${TOP_LIMIT} shown.</p>` : ''}` : `<p>${empty}</p>`;
   return `<section aria-labelledby="${id}">
 <h2 id="${id}">${caption}</h2>
-${body}
+${body}${note ? `
+<p class="note">${escapeHtml(note)}</p>` : ''}
 </section>`;
 }
 
@@ -203,6 +223,20 @@ function sourcesTable(model) {
     head: '<th scope="col">Source</th><th scope="col" class="n">Visitors</th><th scope="col" class="n">Pages viewed</th>',
     rows: model.sources.map(r => `<tr><th scope="row">${label(SOURCE_LABELS, r.source)}${meter(r.visitors, max)}</th><td class="n">${number(r.visitors)}</td><td class="n">${number(r.views)}</td></tr>`),
     empty: 'No visits in this period.', truncated: model.truncated.sources,
+  });
+}
+
+// Campaign slugs are already cleaned by the site and the query; they are still escaped here.
+const linkName = r => (r.channel === 'gbp' ? 'Google Business Profile' : r.source || 'Not named');
+const linkKind = r => (r.channel === 'gbp' ? r.source : r.channel === 'partner' ? 'Partner website link' : r.medium);
+function campaignsTable(model) {
+  const max = Math.max(0, ...model.campaigns.map(r => r.visitors));
+  return table({
+    id: 'campaigns-title', caption: 'Tracked links and partners',
+    head: '<th scope="col">Link or partner</th><th scope="col">Campaign</th><th scope="col" class="n">Visitors</th><th scope="col" class="n">Pages viewed</th><th scope="col" class="n">Enquiries sent</th>',
+    rows: model.campaigns.map(r => `<tr><th scope="row">${escapeHtml(linkName(r))}${linkKind(r) ? `<small>${escapeHtml(linkKind(r))}</small>` : ''}${meter(r.visitors, max)}</th><td>${escapeHtml(r.campaign || '–')}</td><td class="n">${number(r.visitors)}</td><td class="n">${number(r.views)}</td><td class="n">${number(r.enquiries)}</td></tr>`),
+    empty: 'No tagged links used in this period.', truncated: model.truncated.campaigns,
+    note: 'Counts visitors who accepted analytics cookies. Enquiries are quote, quick enquiry and offer forms the website accepted, not confirmed bookings.',
   });
 }
 
@@ -262,8 +296,9 @@ export function renderDashboard({ days, result, email }) {
     const intro = result.state === 'empty'
       ? stateSection('status', 'No activity yet', `No consented visits were recorded from ${span(model.period.start, model.period.end, true)}. Figures appear here once visitors accept analytics cookies.`, days)
       : '';
-    content = `${stale}${intro}${totals(model)}${journeySection(model)}${trendSection(model)}
+    content = `${stale}${intro}${totals(model)}${journeySection(model)}${bookingSection(model)}${trendSection(model)}
 <div class="cols">${sourcesTable(model)}${pathsTable(model)}</div>
+${campaignsTable(model)}
 <div class="cols">${actionsTable(model)}${failuresTable(model)}</div>`;
   }
   return shell(`HQC website activity, ${periodText.toLowerCase()}`, `<a class="skip" href="#main">Skip to figures</a>

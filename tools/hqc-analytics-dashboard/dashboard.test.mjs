@@ -24,7 +24,7 @@ function session({ now = NOW, key = LINK_KEY, sub = sha(key), exp = Math.floor(n
   return `${COOKIE}=${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
 
-const ZERO = { summary: [[0, 0, 0, 0]], trend: [], paths: [], sources: [], enquiries: [], actions: [] };
+const ZERO = { summary: [[0, 0, 0, 0]], trend: [], paths: [], sources: [], enquiries: [], actions: [], campaigns: [] };
 
 function provider({ data = ZERO, status = 200, throws = false, shape } = {}) {
   const calls = { queries: [] };
@@ -36,7 +36,7 @@ function provider({ data = ZERO, status = 200, throws = false, shape } = {}) {
     calls.queries.push(sql);
     if (throws) throw new Error('network down phx_secret_token');
     const name = sql.includes('previous_visitors') ? 'summary' : sql.includes('AS day') ? 'trend' : sql.includes('AS path') ? 'paths'
-      : sql.includes('AS source') ? 'sources' : sql.includes('AS stage') ? 'enquiries' : 'actions';
+      : sql.includes('AS source') ? 'sources' : sql.includes('AS stage') ? 'enquiries' : sql.includes('AS tag_source') ? 'campaigns' : 'actions';
     return new Response(shape ?? JSON.stringify({ results: data[name] ?? [], columns: [] }), { status });
   };
   return { fetchImpl, calls };
@@ -56,7 +56,7 @@ test('a valid session for a listed person shows the dashboard', async () => {
   assert.match(html, /Website activity/);
   assert.match(html, /Signed in as owner@example.test/);
   assert.match(html, /<form method="post" action="\/signout">/);
-  assert.equal(calls.queries.length, 6);
+  assert.equal(calls.queries.length, 7);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.match(response.headers.get('content-security-policy'), /default-src 'none'/);
   assert.equal(response.headers.get('set-cookie'), null);
@@ -228,12 +228,26 @@ test('range accepts only 7, 30 and 90 days and everything else uses 30', async (
 });
 
 test('queries are aggregate, HQC production only and never select identifiers', () => {
-  for (const sql of Object.values(buildQueries(periodFor(30, NOW)))) {
+  for (const [name, sql] of Object.entries(buildQueries(periodFor(30, NOW)))) {
     assert.match(sql, /site_environment = 'production'/);
     assert.match(sql, /GROUP BY|uniqIf/);
     assert.match(sql, /LIMIT \d+|uniqIf/);
-    assert.doesNotMatch(sql.replace(/uniq(If)?\(distinct_id/g, ''), /distinct_id|person|\$ip|email|\$current_url|\$referrer|utm_/);
+    assert.doesNotMatch(sql.replace(/uniq(If)?\(distinct_id/g, ''), /distinct_id|person|\$ip|email|\$current_url|\$referrer/);
+    // Campaign tags are read only by the tracked-links query, and only through the slug filter.
+    if (name !== 'campaigns') assert.doesNotMatch(sql, /utm_/, name);
   }
+});
+
+test('the tracked-links query reads only the three campaign tags, filtered to the site slug rule before grouping', () => {
+  const sql = buildQueries(periodFor(30, NOW)).campaigns;
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+    const raw = `coalesce(properties.${key}, '')`.replace(/[.()$]/g, '\\$&');
+    assert.match(sql, new RegExp(`if\\(match\\(${raw}, '\\^\\[a-z0-9\\]\\[a-z0-9_-\\]\\{0,47\\}\\$'\\) AND NOT match\\(${raw}, '\\[0-9\\]\\{6\\}'\\), ${raw}, ''\\) AS tag_${key.slice(4)}`));
+  }
+  assert.doesNotMatch(sql, /utm_(content|term|id)|gclid|fbclid/);
+  assert.match(sql, /GROUP BY tag_source, tag_medium, tag_campaign\nORDER BY visitors DESC, enquiries DESC, tag_source, tag_medium, tag_campaign LIMIT 11$/);
+  assert.match(sql, /properties\.form IN \('quote', 'quick', 'discount'\)\) AS enquiries/);
+  assert.match(sql, /\) != ''\n/);
 });
 
 test('provider errors and network failures show an error state without provider details', async () => {
@@ -439,7 +453,7 @@ test('zero values draw no bar and empty actions describe link and booking intent
 test('every page has one h1 and every dashboard section is headed for navigation', async () => {
   const html = await page({ ...ZERO, summary: [[1, 1, 0, 0]], actions: [['phone_click', 1]], enquiries: [['form_receipt', 'contact', '', 1]] });
   assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
-  for (const title of ['At a glance', 'Enquiry journey', 'Visits over time', 'Where visitors came from', 'Most viewed pages', 'Calls, clicks and booking interest', 'Where enquiries got stuck']) {
+  for (const title of ['At a glance', 'Enquiry journey', 'Essential Clean™ booking interest', 'Visits over time', 'Where visitors came from', 'Most viewed pages', 'Calls, clicks and booking interest', 'Where enquiries got stuck', 'Tracked links and partners']) {
     assert.match(html, new RegExp(`<h2 id="[a-z-]+">${title}</h2>`));
   }
   const sections = html.match(/<section aria-labelledby="([a-z-]+)"/g).map(m => m.match(/"(.+)"/)[1]);
@@ -460,7 +474,7 @@ test('paths and sources are grouped into their displayed bucket inside the query
   assert.match(sql.paths, /GROUP BY path ORDER BY views DESC, path LIMIT 11$/);
   assert.ok(sql.paths.includes("'/locations/london/battersea/'"));
   assert.doesNotMatch(sql.paths, /GROUP BY properties/);
-  assert.match(sql.sources, /^SELECT if\(coalesce\(properties\.acquisition_source, ''\) IN \('google', 'bing', 'facebook', 'instagram', 'linkedin', 'unattributed'\), coalesce\(properties\.acquisition_source, ''\), 'other'\) AS source, uniq\(distinct_id\) AS visitors/);
+  assert.match(sql.sources, /^SELECT if\(coalesce\(properties\.acquisition_source, ''\) IN \('google', 'bing', 'facebook', 'instagram', 'linkedin', 'gbp', 'partner', 'unattributed'\), coalesce\(properties\.acquisition_source, ''\), 'other'\) AS source, uniq\(distinct_id\) AS visitors/);
   assert.match(sql.sources, /GROUP BY source ORDER BY visitors DESC, source LIMIT 11$/);
 });
 
@@ -557,4 +571,69 @@ test('link clicks, website acceptance, grouped send problems and a visible discl
   assert.doesNotMatch(html, /Received by HQC|Could not send|Opened WhatsApp/);
   assert.match(html, /summary::before\{content:""/);
   assert.match(html, /details\[open\]>summary::before\{transform:rotate\(45deg\)\}/);
+});
+
+test('tracked links and partners list cleaned tags with their channel, escaped, and an empty state', async () => {
+  const empty = await page(ZERO);
+  assert.match(empty, /<h2 id="campaigns-title">Tracked links and partners<\/h2>\n<p>No tagged links used in this period\.<\/p>/);
+  const html = await page({ ...ZERO, summary: [[9, 20, 0, 0]], campaigns: [
+    ['google', 'organic', 'gbp_listing', 6, 14, 2],
+    ['clapham-lettings', 'referral', 'partner-page', 3, 5, 1],
+    ['newsletter', 'email', '', 1, 1, 0],
+  ] });
+  const section = html.slice(html.indexOf('campaigns-title'), html.indexOf('<section', html.indexOf('campaigns-title')));
+  for (const col of ['Link or partner', 'Campaign', 'Visitors', 'Pages viewed', 'Enquiries sent']) assert.match(section, new RegExp(`<th scope="col"( class="n")?>${col}</th>`));
+  assert.match(section, /Google Business Profile<small>google<\/small>.*<td>gbp_listing<\/td><td class="n">6<\/td><td class="n">14<\/td><td class="n">2</s);
+  assert.match(section, /clapham-lettings<small>Partner website link<\/small>.*<td>partner-page<\/td><td class="n">3<\/td><td class="n">5<\/td><td class="n">1</s);
+  assert.match(section, /newsletter<small>email<\/small>.*<td>–<\/td>/s);
+  assert.match(section, /not confirmed bookings/);
+});
+
+test('campaign rows that are not clean slugs or repeat a tag set fail rather than render', async () => {
+  const cookie = cookieFor();
+  for (const campaigns of [
+    [['<b>x</b>', '', '', 1, 1, 0]],
+    [['someone@example.test', '', '', 1, 1, 0]],
+    [['call-07123456789', '', '', 1, 1, 0]],
+    [['Google', '', '', 1, 1, 0]],
+    [['google', '', '', -1, 1, 0]],
+    [['google', '', '', 1, 1]],
+    [['google', 'cpc', 'x', 1, 1, 0], ['google', 'cpc', 'x', 2, 2, 0]],
+  ]) {
+    const { response, html } = await request('/?range=7', { cookie, data: { ...ZERO, campaigns } });
+    assert.equal(response.status, 502, JSON.stringify(campaigns));
+    assert.match(html, /Figures could not load/);
+  }
+});
+
+test('more than ten tracked links are cut to the top ten with a note', async () => {
+  const campaigns = Array.from({ length: 11 }, (_, i) => [`partner-${String.fromCharCode(97 + i)}`, 'referral', '', 20 - i, 20 - i, 0]);
+  const html = await page({ ...ZERO, campaigns });
+  const section = html.slice(html.indexOf('campaigns-title'), html.indexOf('<section', html.indexOf('campaigns-title')));
+  assert.equal((section.match(/<tr><th scope="row">/g) ?? []).length, 10);
+  assert.doesNotMatch(section, /partner-k/);
+  assert.match(section, /Top 10 shown/);
+});
+
+test('booking page views and Launch27 clicks are always shown, with where bookings are recorded and when tracking began', async () => {
+  const zero = await page(ZERO);
+  const section = zero.slice(zero.indexOf('booking-title'), zero.indexOf('trend-title'));
+  assert.match(section, /Booking page views<\/dt><dd><span class="figure">0</);
+  assert.match(section, /Launch27 booking link clicks<\/dt><dd><span class="figure">0</);
+  assert.match(section, /Completed bookings and payments are recorded separately in Launch27\./);
+  assert.match(section, /Current website tracking started on 10 December 2026\. Earlier history is unavailable in this view, not zero\./);
+  const html = await page({ ...ZERO, actions: [['booking_page_viewed', 12], ['booking_fallback_clicked', 4]] });
+  const filled = html.slice(html.indexOf('booking-title'), html.indexOf('trend-title'));
+  assert.match(filled, /Booking page views<\/dt><dd><span class="figure">12</);
+  assert.match(filled, /Launch27 booking link clicks<\/dt><dd><span class="figure">4</);
+});
+
+test('the daily chart explains missing days before tracking began only when the period reaches back that far', async () => {
+  const before = await page(ZERO);
+  assert.match(before, /Days before then show no figures because none are available here, not because there were no visits\./);
+  clearCache();
+  const now = Date.parse('2027-01-20T12:00:00Z');
+  const p = provider();
+  const response = await handle(new Request('https://dash.example.test/?range=7', { headers: { cookie: session({ now }) } }), env, { fetchImpl: p.fetchImpl, now });
+  assert.doesNotMatch(await response.text(), /Days before then show no figures/);
 });

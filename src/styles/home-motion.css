@@ -900,8 +900,8 @@ main.hm-page h2.section-title, .hm-outcome-title, .hm-homes-title, #find-my-serv
 @media (min-width: 640px) { .hm-review-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .hm-review-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Retain both people and original pixels in the genuine landscape photograph. */
-.hm-founder-photo:has(img[src$="pedro-on-site-original.png"]) { aspect-ratio: 4 / 3; min-height: 0; }
-.hm-founder-photo img[src$="pedro-on-site-original.png"] { object-fit: cover; width: 110%; height: 110%; inset: -5%; max-width: none; background: var(--color-midnight); }
+.hm-founder-photo:has(img[src$="pedro-on-site-original.webp"]) { aspect-ratio: 4 / 3; min-height: 0; }
+.hm-founder-photo img[src$="pedro-on-site-original.webp"] { object-fit: cover; width: 110%; height: 110%; inset: -5%; max-width: none; background: var(--color-midnight); }
 
 /* A visible caption accompanies each explicitly generated image, including decorative uses. */
 .image-disclosure { position: absolute; z-index: 3; right: .5rem; bottom: .5rem; display: block; width: max-content; max-width: calc(100% - 1rem); padding: .2rem .4rem; border-radius: .2rem; background: rgb(14 42 49 / .86); color: white; font: 500 .65rem/1.4 var(--font-sans, sans-serif); letter-spacing: .04em; }

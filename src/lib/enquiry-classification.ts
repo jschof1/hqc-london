@@ -1,3 +1,5 @@
+import { channelOf, cleanCampaign } from './attribution.js';
+
 type EnquiryType = 'residential' | 'commercial' | 'property' | 'complex' | 'unconfirmed';
 type ServiceFamily = 'regular cleaning' | 'signature cleaning' | 'deep clean' | 'move in'
   | 'end of tenancy' | 'post construction' | 'office' | 'commercial' | 'communal'
@@ -97,9 +99,13 @@ export function websiteEnquiryTags(body: Readonly<Record<string, string>>): stri
     if (service?.type === 'commercial' && commercialBuildings.has(building)) type = 'commercial';
   }
 
+  // Only a finite channel tag is derived from campaign values; a raw partner
+  // slug never becomes a CRM tag.
+  const channel = channelOf(cleanCampaign(body));
   return [
     'hqc - source - website',
     ...(body.form_type === 'discount' ? ['hqc - source - discount offer'] : []),
     `hqc - type - ${type}`, `hqc - service - ${family}`,
+    ...(channel ? [`hqc - channel - ${channel}`] : []),
   ];
 }

@@ -1,5 +1,6 @@
 import type { PostHog, CaptureResult } from 'posthog-js';
 import { eventNames, pageType, payload, safePath, safeProps } from './analytics-contract.js';
+import { channelOf, cleanCampaign } from '../lib/attribution.js';
 
 declare global {
   interface Window {
@@ -37,13 +38,25 @@ const campaignSources = new Map([
 
 // After the first internal navigation document.referrer is an HQC page, so
 // later pageviews and enquiries fall back to the landing attribution that the
-// consent-bound layout script keeps in this tab. Only fixed categories leave
-// the browser; the stored referrer and campaign values are never sent.
-function acquisitionSource(referrer: string | null | undefined): string {
-  const current = sources.get(referrer ?? '') ?? 'unattributed';
+// consent-bound layout script keeps in this tab. Only fixed categories and
+// sanitised campaign slugs leave the browser; the stored referrer never does.
+function storedAttribution(): Record<string, any> | null {
   try {
     const stored = JSON.parse(window.sessionStorage.getItem('hqc:attribution') || 'null');
-    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return current;
+    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function acquisitionSource(referrer: string | null | undefined, stored: Record<string, any> | null): string {
+  const current = sources.get(referrer ?? '') ?? 'unattributed';
+  try {
+    if (!stored) return current;
+    // A tagged Google Business Profile or partner link names its channel,
+    // even when the partner's page was itself reached from a known source.
+    const channel = channelOf(cleanCampaign(stored.utm));
+    if (channel) return channel;
     if (typeof stored.referrer === 'string' && stored.referrer) {
       const landing = sources.get(stored.referrer.replace(/\/?$/, '/'));
       if (landing) return landing;
@@ -91,15 +104,21 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
   }
   const path = safePath(location.pathname);
   const referrer = payload('pageview', {}, location, document.referrer)?.r;
+  const stored = storedAttribution();
   Object.assign(properties, {
     $current_url: location.origin + path,
     $pathname: path,
     $geoip_disable: true,
     page_type: pageType(path),
-    acquisition_source: acquisitionSource(referrer),
+    acquisition_source: acquisitionSource(referrer, stored),
     site_environment: 'production',
-    tracking_version: 'hqc-posthog-v2',
+    tracking_version: 'hqc-posthog-v3',
   });
+  // Raw SDK campaign properties were dropped above; only cleaned slugs from
+  // this tab's consented landing record are added back, and only when present.
+  for (const [key, value] of Object.entries(cleanCampaign(stored?.utm))) {
+    if (value) properties[key] = value;
+  }
   event.properties = properties;
   return event;
 }

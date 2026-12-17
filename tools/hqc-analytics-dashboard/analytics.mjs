@@ -4,6 +4,7 @@
 // known source names). Results are grouped categories and counts; no row
 // identifies a visitor.
 import sitePaths from '../../src/data/analytics-paths.json' with { type: 'json' };
+import { channelOf, cleanTag } from '../../src/lib/attribution.js';
 
 export const PROJECT_ID = 381052;
 export const QUERY_URL = `https://eu.posthog.com/api/projects/${PROJECT_ID}/query/`;
@@ -43,6 +44,8 @@ const FAILURES = ['form_validation', 'form_error', 'form_abandoned'];
 const NAMED_ACTIONS = ['phone_click', 'whatsapp_click', 'request_quote', 'primary_cta', 'secondary_cta', 'find_my_service', 'google_review_started'];
 const INTERACTION_ACTIONS = ['booking_page_viewed', 'booking_fallback_clicked', 'quote_route_selected', 'offer_clicked'];
 const list = values => values.map(value => `'${value}'`).join(', ');
+// The first production event of the current website tracking (project 381052).
+export const TRACKING_START = '2026-12-10';
 
 // London calendar dates, stepped on the calendar rather than in 24-hour
 // instants, so DST changes never shift or merge a day.
@@ -105,11 +108,24 @@ FROM events
 WHERE ${production} AND ${scan} AND ${current}
   AND (event IN (${list(NAMED_ACTIONS)}) OR (event = 'hqc_interaction' AND properties.interaction IN (${list(INTERACTION_ACTIONS)})))
 GROUP BY action ORDER BY total DESC LIMIT ${ACTION_LIMIT + 1}`,
+    // Tracked links: the site sends only cleaned campaign slugs; anything else
+    // is blanked here before grouping, so a crafted value can never be shown.
+    campaigns: `SELECT ${TAG.utm_source} AS tag_source, ${TAG.utm_medium} AS tag_medium, ${TAG.utm_campaign} AS tag_campaign,
+  uniqIf(distinct_id, event = '$pageview') AS visitors,
+  countIf(event = '$pageview') AS views,
+  countIf(event = 'hqc_interaction' AND properties.interaction = 'form_receipt' AND properties.form IN (${list(HEADLINE_FORMS)})) AS enquiries
+FROM events
+WHERE ${production} AND ${scan} AND ${current}
+  AND (event = '$pageview' OR (event = 'hqc_interaction' AND properties.interaction = 'form_receipt'))
+  AND concat(${TAG.utm_source}, ${TAG.utm_medium}, ${TAG.utm_campaign}) != ''
+GROUP BY tag_source, tag_medium, tag_campaign
+ORDER BY visitors DESC, enquiries DESC, tag_source, tag_medium, tag_campaign LIMIT ${TOP_LIMIT + 1}`,
   };
 }
 
 export const SOURCE_LABELS = {
   google: 'Google', bing: 'Bing', facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn',
+  gbp: 'Google Business Profile', partner: 'Partner websites',
   unattributed: 'Direct or unknown',
 };
 // HogQL mirrors of safePath and known(SOURCE_LABELS, ...). Every value they
@@ -118,6 +134,12 @@ const RAW_PATH = `coalesce(properties.$pathname, '')`;
 const CANONICAL_PATH = `concat(replaceRegexpAll(lower(${RAW_PATH}), '/+$', ''), '/')`;
 const PATH_BUCKET = `if(${RAW_PATH} LIKE '/%' AND ${CANONICAL_PATH} IN (${list(sitePaths)}), ${CANONICAL_PATH}, '/other/')`;
 const RAW_SOURCE = `coalesce(properties.acquisition_source, '')`;
+// HogQL mirror of cleanTag (src/lib/attribution.js): a slug, or ''.
+const tagBucket = key => {
+  const raw = `coalesce(properties.${key}, '')`;
+  return `if(match(${raw}, '^[a-z0-9][a-z0-9_-]{0,47}$') AND NOT match(${raw}, '[0-9]{6}'), ${raw}, '')`;
+};
+const TAG = { utm_source: tagBucket('utm_source'), utm_medium: tagBucket('utm_medium'), utm_campaign: tagBucket('utm_campaign') };
 const SOURCE_BUCKET = `if(${RAW_SOURCE} IN (${list(Object.keys(SOURCE_LABELS))}), ${RAW_SOURCE}, 'other')`;
 // Form and reason keys mirror the site tracker's allowlist
 // (src/scripts/analytics-contract.js); '' means the property was not sent.
@@ -150,6 +172,7 @@ export const ACTION_LABELS = {
 const isCount = value => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const isText = value => value === null || typeof value === 'string';
 const oneOf = values => value => values.includes(value);
+const isTag = value => value === null || (typeof value === 'string' && (value === '' || cleanTag(value) === value));
 const COLUMNS = {
   summary: [isCount, isCount, isCount, isCount],
   trend: [value => typeof value === 'string' && ISO_DATE.test(value), isCount, isCount],
@@ -157,6 +180,7 @@ const COLUMNS = {
   sources: [isText, isCount, isCount],
   enquiries: [oneOf([...STAGES, ...FAILURES]), isText, isText, isCount],
   actions: [oneOf([...NAMED_ACTIONS, ...INTERACTION_ACTIONS]), isCount],
+  campaigns: [isTag, isTag, isTag, isCount, isCount, isCount],
 };
 export function validateResults(raw, period) {
   for (const [name, checks] of Object.entries(COLUMNS)) {
@@ -241,10 +265,18 @@ export function shapeModel(period, raw) {
 
   const actions = merge(raw.actions.slice(0, ACTION_LIMIT).map(([action, total]) => ({ action, total })), r => r.action, ['total'])
     .sort((a, b) => b.total - a.total).map(r => ({ action: r.key, total: r.total }));
+  // Shown even at zero: booking-page visits and clicks on the external Launch27 link.
+  const actionTotal = name => actions.find(r => r.action === name)?.total ?? 0;
+  const booking = { pageViews: actionTotal('booking_page_viewed'), fallbackClicks: actionTotal('booking_fallback_clicked') };
+
+  const campaigns = unique(raw.campaigns.map(([source, medium, campaign, visitors, views, enquiries]) => {
+    const tags = { utm_source: source ?? '', utm_medium: medium ?? '', utm_campaign: campaign ?? '' };
+    return { source: tags.utm_source, medium: tags.utm_medium, campaign: tags.utm_campaign, channel: channelOf(tags), visitors, views, enquiries };
+  }), r => `${r.source}|${r.medium}|${r.campaign}`, 'campaign').slice(0, TOP_LIMIT);
 
   const anyForms = raw.enquiries.length > 0;
   return {
-    days, period, summary, trend, paths, sources, journey,
+    days, period, summary, trend, paths, sources, campaigns, booking, journey,
     forms: [...headlineForms.values()],
     otherForms: [...otherForms.values()].sort((a, b) => b.form_started - a.form_started),
     failures: [...failures.values()].sort((a, b) => b.total - a.total),
@@ -252,6 +284,7 @@ export function shapeModel(period, raw) {
     truncated: {
       paths: raw.paths.length > TOP_LIMIT, sources: raw.sources.length > TOP_LIMIT,
       enquiries: raw.enquiries.length > STAGE_LIMIT, actions: raw.actions.length > ACTION_LIMIT,
+      campaigns: raw.campaigns.length > TOP_LIMIT,
     },
     empty: summary.views === 0 && !anyForms && actions.length === 0,
   };

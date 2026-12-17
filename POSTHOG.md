@@ -48,7 +48,8 @@ named events. Use the `interaction` property to build reports from these signals
 
 | Question | Signals and dimensions |
 | --- | --- |
-| Where did visits come from? | Break down `$pageview` by `acquisition_source` and `$pathname`. A source is a known referral category (`google`, `bing`, `facebook`, `instagram`, `linkedin`), or unattributed. |
+| Where did visits come from? | Break down `$pageview` by `acquisition_source` and `$pathname`. A source is a tagged channel (`gbp` for Google Business Profile links, `partner` for partner website links), a known referral category (`google`, `bing`, `facebook`, `instagram`, `linkedin`), or unattributed. |
+| Which tracked links and partners send visits? | Break down `$pageview` and `form_receipt` by `utm_source`, `utm_medium` and `utm_campaign`. |
 | Where do visitors stop enquiring? | Compare `form_started`, `form_attempted` and `form_receipt`. Filter by form, route and chosen service. |
 | What makes an enquiry difficult? | Break down `form_step`, `form_validation`, `form_error` and `form_abandoned` by step and reason where present. |
 | What prompts action? | Compare quote routes, service selection, calls to action, booking page views, Launch27 fallback clicks, offers, FAQ opens and engagement milestones. |
@@ -57,15 +58,42 @@ Use one receipt series per report. The same accepted website submission can
 produce an existing named event and an `hqc_interaction` receipt. Use CRM and
 Launch27 records to measure confirmed enquiries, completed bookings and payments.
 
-`acquisition_source` uses the first landing referrer or `utm_source` kept in
-this tab after analytics consent. Later events retain the same category. If
-storage is unavailable, it uses a recognised referrer from the current page.
-Only the fixed category is sent. Unknown sources are reported as `unattributed`.
+`acquisition_source` uses the first landing record kept in this tab after
+analytics consent. A tagged link names its channel first: `gbp` when
+`utm_campaign` is `gbp` or starts `gbp-`/`gbp_`, otherwise `partner` when
+`utm_medium` is `referral` or `partner`. Otherwise it uses the landing referrer
+or a known `utm_source`. Later events retain the same category. If storage is
+unavailable, it uses a recognised referrer from the current page. Unknown
+sources are reported as `unattributed`.
 
-Only allowlisted technical properties, known page paths and fixed categories
-are sent. Raw referrers, query strings, fragments, campaign identifiers, person
-properties and form contents are removed. Events generated after consent may
-briefly wait for the SDK. Rejecting or withdrawing consent clears that queue.
+### Campaign tags (`tracking_version: hqc-posthog-v3`)
+
+Since `hqc-posthog-v3`, every event also carries `utm_source`, `utm_medium` and
+`utm_campaign` from the consented landing record, each omitted when empty. One
+sanitiser (`src/lib/attribution.js`, with an inline copy in the layout head
+script) keeps only lowercase slugs of up to 48 characters
+(`[a-z0-9][a-z0-9_-]{0,47}`) with no run of six or more digits. Anything else,
+such as an email address, phone number, URL or spaced name, is dropped, never
+repaired. The SDK's own campaign properties are still removed; only these
+cleaned copies are added back. The quote and contact forms send the same cleaned
+values with the landing page and external referrer origin, and the form Worker
+cleans them again without rejecting a form. Sales enquiries from a tagged link
+get only the fixed CRM tag `hqc - channel - gbp` or `hqc - channel - partner`;
+raw slugs never become CRM tags. Plausible payloads are unchanged.
+
+Link formats (lowercase, no spaces):
+
+- Partner website: `https://highqualityclean.co.uk/?utm_source=PARTNER&utm_medium=referral&utm_campaign=partner_website`
+- Google Business Profile: `https://highqualityclean.co.uk/?utm_source=google&utm_medium=organic&utm_campaign=gbp`
+
+Only visitors who accept analytics cookies are attributed, first touch per
+browser tab. Launch27 bookings are not attributed.
+
+Apart from these cleaned campaign tags, only allowlisted technical properties,
+known page paths and fixed categories are sent. Raw referrers, query strings,
+fragments, other campaign identifiers, person properties and form contents are
+removed. Events generated after consent may briefly wait for the SDK. Rejecting
+or withdrawing consent clears that queue.
 
 ## Client dashboard
 

@@ -2,6 +2,9 @@ export type PageVisual = {
   hero: string;
   heroAlt: string;
   relatedThumbnail?: { src: string; alt: string };
+  /** False keeps a full-size hero out of related-route thumbnails. Set on heroes converted
+   *  from oversized PNGs on 17 December 2026 so those cards keep their earlier thumbnails. */
+  heroAsThumbnail?: false;
   /** hqc is true only for photos listed in confirmedHqcPhotoIds; anything else is shown as illustrative. */
   gallery: { src: string; alt: string; hqc?: boolean }[];
   outcomes: string[];
@@ -34,7 +37,7 @@ const homeGallery = hqcLibraryGallery;
 // so they are deliberately not flagged hqc and the gallery renders as illustrative.
 const keepPhotos = {
   ensuite: { src: '/images/luxury-home/luxurious-kensington-ensuite.png', alt: 'Bathroom with a double vanity and large mirrors.' }, // p-51ee039643 managed properties, portfolios and projects
-  livingRoom: { src: '/images/luxury-home/richmond-living-room.png', alt: 'Living room with a fireplace, sofas and a bay window.' }, // p-5ace2161c5 managed properties, portfolios and projects
+  livingRoom: { src: '/images/luxury-home/richmond-living-room.webp', alt: 'Living room with a fireplace, sofas and a bay window.' }, // p-5ace2161c5 managed properties, portfolios and projects
   hallway: { src: '/images/luxury-home/mayfair-home-hallway.png', alt: 'Hallway with a herringbone floor and blue panelled walls.' }, // p-71604da63b estate and letting agents
   townhouse: { src: '/images/luxury-home/belgravia-stonework.png', alt: 'Georgian townhouse entrance with railings and front steps.' }, // p-302026958a estate and letting agents
   bathroom: { src: '/images/phase8-nov6/keep-p-ea4f54d324.jpg', alt: 'Bright bathroom with a freestanding bath and basin.' }, // p-ea4f54d324 post construction/renovation (Unsplash stock)
@@ -50,9 +53,9 @@ const propertyGallery = [communalSpace, keepPhotos.ensuite, keepPhotos.hallway];
 const heroFromKeep = (photo: { src: string; alt: string }) => ({ hero: photo.src, heroAlt: photo.alt });
 
 const commercialGallery = [
-  { src: '/images/generated/hqc-office-hero.png', alt: 'Meeting room with a long table and a view of the City of London.' },
-  { src: '/images/generated/hqc-workplace-detail.png', alt: 'Office kitchen and breakout area with an island and bar stools.' },
-  { src: '/images/generated/hqc-kitchen-detail.png', alt: 'Kitchen with a stone worktop, sink and flowers.' }
+  { src: '/images/generated/hqc-office-hero.webp', alt: 'Meeting room with a long table and a view of the City of London.' },
+  { src: '/images/generated/hqc-workplace-detail.webp', alt: 'Office kitchen and breakout area with an island and bar stools.' },
+  { src: '/images/generated/hqc-kitchen-detail.webp', alt: 'Kitchen with a stone worktop, sink and flowers.' }
 ];
 
 const restorationGallery = hqcLibraryGallery;
@@ -122,21 +125,24 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     scope: ['Property list and service types', 'Local access arrangements', 'Reporting, approvals and invoicing needs']
   },
   'commercial-cleaning-london': {
-    hero: '/images/generated/hqc-office-hero.png',
+    hero: '/images/generated/hqc-office-hero.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Meeting room with a long table and a view of the City of London.',
     gallery: commercialGallery,
     outcomes: ['A programme that fits operations', 'Visible standards and accountability', 'A route for periodic deeper work'],
     scope: ['Occupancy and operating hours', 'Washrooms, kitchens and work areas', 'Security, keys and site procedures']
   },
   'office-cleaning-london': {
-    hero: '/images/generated/hqc-workplace-detail.png',
+    hero: '/images/generated/hqc-workplace-detail.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Office kitchen and breakout area with an island and bar stools.',
     gallery: commercialGallery,
     outcomes: ['Work-ready spaces', 'Reliable recurring attendance', 'A clearly managed service scope'],
     scope: ['Desks and shared workspaces', 'Washrooms and staff kitchens', 'Floors, waste and agreed touchpoints']
   },
   'commercial-deep-cleaning-london': {
-    hero: '/images/generated/hqc-workplace-detail.png',
+    hero: '/images/generated/hqc-workplace-detail.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Office kitchen and breakout area with an island and bar stools.',
     gallery: commercialGallery,
     outcomes: ['A planned operational reset', 'Detailed attention beyond routine visits', 'A handover aligned to reopening'],
@@ -158,7 +164,8 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     note: 'Essential Clean is for suitable maintenance-ready homes. Heavy build-up or restoration work is quoted separately.'
   },
   'deep-cleaning-london': {
-    hero: '/images/generated/hqc-kitchen-detail.png',
+    hero: '/images/generated/hqc-kitchen-detail.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Kitchen with a stone worktop, sink and flowers.',
     gallery: restorationGallery,
     outcomes: ['A reset beyond routine maintenance', 'Priorities agreed before arrival', 'A finish matched to the actual condition'],
@@ -192,7 +199,8 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     scope: ['Real property information', 'Clear inclusions and exclusions', 'The route for questions or changes']
   },
   'how-we-work': {
-    hero: '/images/generated/hqc-office-hero.png',
+    hero: '/images/generated/hqc-office-hero.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Meeting room with a long table and a view of the City of London.',
     gallery: commercialGallery,
     outcomes: ['Enquiry routed correctly', 'Scope agreed before delivery', 'Result checked at handover'],
@@ -206,7 +214,8 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     scope: ['Size and current condition', 'Access, timing and parking', 'Special surfaces, equipment and required finish']
   },
   'reviews-case-studies': {
-    hero: '/images/generated/hqc-restoration-interior.png',
+    hero: '/images/generated/hqc-restoration-interior.webp',
+    heroAsThumbnail: false,
     heroAlt: 'Period living room with a bay window and a fireplace.',
     gallery: restorationGallery,
     outcomes: ['See the condition before work', 'Understand the requested outcome', 'Review the visible result'],
@@ -228,7 +237,7 @@ const visualBySlug: Record<string, Partial<PageVisual>> = {
     heroAlt: 'Open-plan living area with sofas, a patterned rug and an olive tree.',
     gallery: [
       { src: '/images/instock/london-property-living-room.webp', alt: 'Open-plan living area with sofas, a patterned rug and an olive tree.' },
-      { src: '/images/generated/hqc-office-hero.png', alt: 'Meeting room with a long table and a view of the City of London.' },
+      { src: '/images/generated/hqc-office-hero.webp', alt: 'Meeting room with a long table and a view of the City of London.' },
       communalSpace
     ],
     outcomes: ['One East London service hub', 'Availability checked before commitment', 'Home, workplace and property routes'],

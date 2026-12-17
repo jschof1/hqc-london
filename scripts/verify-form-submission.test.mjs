@@ -891,7 +891,7 @@ test('legacy quick forms require actual privacy yes, independent of optional mar
   }
 }));
 
-test('all contact topics and private feedback strip the entire sales field union', async () => capture(async calls => {
+test('all contact topics and private feedback strip the entire sales field union, keeping only contact attribution', async () => capture(async calls => {
   const sales = { ...quote, buyer: 'agency', route: 'commercial', service_context: 'office', address: 'Private',
     area: 'London', size: '500', frequency: 'Weekly', desired_date: '2026-11-03', required_service_date: '2026-11-03',
     checkout_date: '2026-11-02', inspection_date: '2026-11-04', move_in_date: '2026-11-05',
@@ -905,8 +905,11 @@ test('all contact topics and private feedback strip the entire sales field union
     assert.equal(calls.at(-1).payload.form_type, 'contact');
     assert.equal(calls.at(-1).payload.enquiry_type, 'contact');
     const keys = ['name', 'email', 'phone', 'postcode', 'service', 'message', 'email_marketing_consent',
-      'source', 'enquiry_type', 'form_type', 'privacy_notice_version', 'classification_tags', 'timestamp', 'submission_id'];
+      'source', 'enquiry_type', 'form_type', 'privacy_notice_version', 'classification_tags', 'timestamp', 'submission_id',
+      'landing_page', 'referrer', 'utm_source'];
     for (const key of Object.keys(calls.at(-1).payload)) assert.ok(keys.includes(key), key);
+    assert.equal(calls.at(-1).payload.utm_source, 'sales');
+    assert.equal(calls.at(-1).payload.classification_tags, '');
   }
   assert.equal((await invoke('feedback', { ...sales, feedback: 'Private', message: 'Sale', rating: '2' })).status, 200);
   const keys = ['name', 'email', 'feedback', 'rating', 'reference', 'email_marketing_consent', 'source',
@@ -945,3 +948,103 @@ test('quick sales enquiry remains sales when an optional message is present', as
   assert.equal(calls[0].payload.form_type, 'quick-form');
   assert.equal(calls[0].payload.enquiry_type, 'quick_form');
 }));
+
+test('contact forwards landing page, referrer and cleaned campaign tags without classifying the enquiry', async () => capture(async calls => {
+  const contact = { name: quote.name, email: quote.email, service: 'partnership', message: 'Question', privacy_consent: 'yes' };
+  const attribution = { landing_page: 'https://highqualityclean.co.uk/?utm_source=clapham-lettings', referrer: 'https://clapham-lettings.example/',
+    utm_source: ' Clapham-Lettings ', utm_medium: 'referral', utm_campaign: 'gbp_listing', utm_term: 'dropped', utm_content: 'dropped', utm_id: 'dropped' };
+  assert.equal((await invoke('contact', { ...contact, ...attribution })).status, 200);
+  const { url, payload } = calls.at(-1);
+  assert.equal(url, env.CONTACT_FORM_WEBHOOK);
+  assert.equal(payload.landing_page, attribution.landing_page);
+  assert.equal(payload.referrer, attribution.referrer);
+  assert.deepEqual([payload.utm_source, payload.utm_medium, payload.utm_campaign], ['clapham-lettings', 'referral', 'gbp_listing']);
+  for (const key of ['utm_term', 'utm_content', 'utm_id']) assert.equal(key in payload, false, key);
+  // Contact is not a sales enquiry: no source, type, service or channel tags.
+  assert.equal(payload.classification_tags, '');
+  assert.equal(payload.enquiry_type, 'contact');
+  // Contact without attribution is unchanged.
+  assert.equal((await invoke('contact', contact)).status, 200);
+  for (const key of ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign']) assert.equal(key in calls.at(-1).payload, false, key);
+}));
+
+test('campaign values that are not short lowercase slugs are blanked by the server, never rejected', async () => capture(async calls => {
+  const unsafe = { utm_source: 'someone@example.test', utm_medium: '07123 456789', utm_campaign: 'call-07123456789',
+    utm_content: 'https://evil.example/?q=x', utm_term: 'a'.repeat(49), utm_id: '<script>' };
+  for (const [kind, body] of [['quote', quote], ['contact', { name: quote.name, email: quote.email, service: 'supplier', message: 'Question' }]]) {
+    const response = await invoke(kind, { ...body, ...unsafe });
+    assert.equal(response.status, 200, kind);
+    const { payload } = calls.at(-1);
+    for (const key of Object.keys(unsafe)) assert.ok(!(key in payload) || payload[key] === '', `${kind} ${key}`);
+    assert.doesNotMatch(JSON.stringify(payload), /someone@|07123|evil|<script>|a{49}/);
+  }
+  assert.equal(calls[0].payload.classification_tags, classification('residential', 'deep clean'));
+}));
+
+test('quotes from tagged Google Business Profile and partner links carry one finite channel tag', async () => capture(async calls => {
+  for (const [utm, channel] of [
+    [{ utm_source: 'google', utm_medium: 'organic', utm_campaign: 'gbp_listing' }, 'gbp'],
+    [{ utm_source: 'google', utm_campaign: 'GBP-Post' }, 'gbp'],
+    [{ utm_source: 'clapham-lettings', utm_medium: 'referral' }, 'partner'],
+    [{ utm_source: 'clapham-lettings', utm_medium: 'partner', utm_campaign: 'spring-offer' }, 'partner'],
+    [{ utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'spring' }, ''],
+    [{ utm_source: 'google', utm_campaign: 'gbp listing' }, ''],
+    [{ utm_medium: 'referral@example.test' }, ''],
+    [{}, ''],
+  ]) {
+    assert.equal((await invoke('quote', { ...quote, ...utm })).status, 200);
+    const tags = calls.at(-1).payload.classification_tags.split(',');
+    assert.deepEqual(tags.slice(0, 3), classification('residential', 'deep clean').split(','));
+    assert.deepEqual(tags.slice(3), channel ? [`hqc - channel - ${channel}`] : [], JSON.stringify(utm));
+    // The partner's own name never becomes a CRM tag.
+    assert.doesNotMatch(calls.at(-1).payload.classification_tags, /clapham|spring|listing/);
+  }
+  assert.equal((await invoke('quick-form', { name: quote.name, email: quote.email, postcode: quote.postcode, property_type: 'Apartment',
+    service: 'WellClean™', privacy_consent: 'yes', utm_campaign: 'gbp' })).status, 200);
+  assert.equal(calls.at(-1).payload.classification_tags, classification('residential', 'wellness'));
+  assert.equal('utm_campaign' in calls.at(-1).payload, false);
+}));
+
+test('quote and contact hidden fields are filled only from consented, cleaned attribution', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [new URL('../src/scripts/attribution-fields.js', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'fields', target: 'es2022',
+  });
+  const run = (consent, attribution) => {
+    const local = new Map(consent === undefined ? [] : [['hqc:cookie-preferences:v1', JSON.stringify(consent)]]);
+    const session = new Map(attribution === undefined ? [] : [['hqc:attribution', typeof attribution === 'string' ? attribution : JSON.stringify(attribution)]]);
+    const listeners = {};
+    const window = {
+      localStorage: { getItem: key => local.get(key) ?? null },
+      sessionStorage: { getItem: key => session.get(key) ?? null },
+      addEventListener: (name, fn) => { (listeners[name] ??= []).push(fn); },
+    };
+    const names = ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
+    const inputs = Object.fromEntries(names.map(name => [name, { value: 'stale' }]));
+    const form = { querySelector: selector => inputs[selector.match(/^input\[type="hidden"\]\[name="([a-z_]+)"\]$/)?.[1]] ?? null };
+    const context = { window };
+    vm.runInNewContext(`${outputFiles[0].text}; this.fields = fields;`, context);
+    context.fields.watchAttributionFields(form);
+    const values = () => Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]));
+    return { values, local, listeners };
+  };
+  const stored = { landingPage: 'https://highqualityclean.co.uk/?utm_source=google', referrer: 'javascript:alert(1)',
+    utm: { utm_source: ' Google ', utm_medium: 'organic', utm_campaign: 'someone@example.test', utm_term: 'call-07123456789', utm_content: 'flyer', utm_id: 'x y' } };
+  const accepted = run({ version: 1, analytics: true }, stored);
+  assert.deepEqual(accepted.values(), { landing_page: stored.landingPage, referrer: '', utm_source: 'google', utm_medium: 'organic',
+    utm_campaign: '', utm_term: '', utm_content: 'flyer', utm_id: '' });
+  for (const [consent, attribution] of [[undefined, stored], [{ version: 1, analytics: false }, stored], [{ version: 2, analytics: true }, stored],
+    [{ version: 1, analytics: true }, 'not json'], [{ version: 1, analytics: true }, undefined], [{ version: 1, analytics: true }, ['x']]]) {
+    assert.ok(Object.values(run(consent, attribution).values()).every(value => value === ''), JSON.stringify(consent));
+  }
+  // Withdrawal later in the tab clears the fields again.
+  accepted.local.set('hqc:cookie-preferences:v1', JSON.stringify({ version: 1, analytics: false }));
+  accepted.listeners['hqc:cookie-preferences-updated'].forEach(fn => fn());
+  assert.ok(Object.values(accepted.values()).every(value => value === ''));
+  const contact = await readFile(new URL('../src/pages/contact.astro', import.meta.url), 'utf8');
+  for (const name of ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign']) assert.match(contact, new RegExp(`<input type="hidden" name="${name}" />`));
+  assert.match(contact, /watchAttributionFields\(form\);/);
+  const quotePage = await readFile(new URL('../src/pages/request-a-quote.astro', import.meta.url), 'utf8');
+  assert.match(quotePage, /fillAttributionFields\(document\.getElementById\('routed-quote-form'\)/);
+  assert.doesNotMatch(quotePage, /readAttribution/);
+});

@@ -93,6 +93,20 @@
 /resources/material-care /deep-cleaning-london/ 301
 /resources/material-care/ /deep-cleaning-london/ 301
 
+# Legacy estimate form (still linked from Bark) and common booking vanity paths.
+/estimate-flow /request-a-quote/ 301
+/estimate-flow/ /request-a-quote/ 301
+/booking /book-essential-clean/ 301
+/booking/ /book-essential-clean/ 301
+/book-now /book-essential-clean/ 301
+/book-now/ /book-essential-clean/ 301
+/book-a-clean /book-essential-clean/ 301
+/book-a-clean/ /book-essential-clean/ 301
+/booking-form /book-essential-clean/ 301
+/booking-form/ /book-essential-clean/ 301
+/book-online /book-essential-clean/ 301
+/book-online/ /book-essential-clean/ 301
+
 # Legacy London area URLs -> canonical location pages. Astro owns the matching
 # no-trailing-slash sources; this file keeps the explicit trailing-slash forms.
 /mayfair/ /locations/london/mayfair/ 301

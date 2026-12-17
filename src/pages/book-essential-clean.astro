@@ -16,11 +16,15 @@ import '../styles/utility-pages.css';
       <p class="mt-5 max-w-3xl text-lg leading-8 text-white/85">Choose one-off, weekly or fortnightly where available. Your submission is a booking request. HQC checks the home, availability, cleaner allocation and applicable payment requirements before sending confirmation.</p>
     </div><figure class="utility-book-photo"><img src="/images/phase8-nov10/r-bed-made.webp" alt={illustrativeAlt("/images/phase8-nov10/r-bed-made.webp", "")} aria-hidden={isIllustrativeImage("/images/phase8-nov10/r-bed-made.webp") ? undefined : "true"} width="800" height="600" decoding="async" /></figure></section>
     <div class="utility-shell utility-book-body">
+      <nav class="utility-book-bar mb-6 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-midnight/10 bg-white px-4 py-2 sm:px-6" aria-label="Booking form options">
+        <a class="hm-cta-link utility-inline-cta" href="https://highqualitycleanlimited.launch27.com/?w_cleaning" target="_blank" rel="noopener noreferrer">Open booking form in a new tab <span class="hm-cta-chip" aria-hidden="true"></span></a>
+        <a class="hm-cta-link hm-cta-secondary utility-inline-cta utility-book-jump" href="#booking-form">Jump to booking form <span class="hm-cta-chip" aria-hidden="true"></span></a>
+      </nav>
       <div class="utility-book-notices">
       <p class="mt-4 max-w-3xl leading-7 text-slate" data-reveal>Entering payment details does not itself collect payment or confirm a booking. HQC decides whether any advance payment applies to your service and takes it where required before sending its confirmation email.</p>
       <p class="mt-4 max-w-3xl leading-7 text-slate" data-reveal>If you select Heavy Build-Up / Restoration Required, HQC will contact you before any confirmation because a different service or assessment may be needed. The 30% first-clean offer is for eligible new weekly or fortnightly clients with a three-month commitment, subject to the <a class="underline" href="/terms-and-conditions/">Terms</a>. One-off bookings do not qualify.</p>
       </div>
-      <div class="utility-book-widget mt-10 border border-midnight/10 bg-white p-3 sm:p-6">
+      <div id="booking-form" class="utility-book-widget mt-10 scroll-mt-24 border border-midnight/10 bg-white p-3 sm:p-6">
         <iframe
           id="booking-widget-iframe"
           title="Essential Clean booking request through Launch27"
@@ -36,13 +40,27 @@ import '../styles/utility-pages.css';
   </main>
 </Layout>
 
+<style>
+  /* Phone and tablet only: the form sits below the notices there. A scoped rule,
+     because the unlayered .hm-cta-link display outranks Tailwind's lg:hidden. */
+  @media (min-width: 1024px) {
+    .utility-book-jump { display: none; }
+  }
+</style>
+
 <script is:inline>
   window.addEventListener('load', () => window.dispatchEvent(new CustomEvent('hqc:conversion', { detail: { event: 'booking_request_started' } })), { once: true });
+  // Launch27 reports its form height either as the legacy { type: 'iframeHeight', height }
+  // or, from its current form bundle, as { value, iframeId }. Only messages from the
+  // Launch27 origin and this exact frame resize it. Phone layouts measured about 12,559px.
   window.addEventListener('message', (event) => {
     if (event.origin !== 'https://highqualitycleanlimited.launch27.com') return;
-    if (event.data?.type !== 'iframeHeight') return;
-    const height = Number(event.data.height);
     const iframe = document.getElementById('booking-widget-iframe');
-    if (iframe && event.source === iframe.contentWindow && Number.isFinite(height) && height >= 300 && height <= 10000) iframe.style.height = `${height}px`;
+    if (!iframe || event.source !== iframe.contentWindow) return;
+    const data = event.data;
+    const reported = data?.type === 'iframeHeight' ? data.height
+      : data && typeof data === 'object' && 'iframeId' in data ? data.value : undefined;
+    const height = Number(reported);
+    if (reported !== undefined && reported !== null && reported !== '' && Number.isFinite(height) && height >= 300 && height <= 20000) iframe.style.height = `${Math.ceil(height)}px`;
   });
 </script>

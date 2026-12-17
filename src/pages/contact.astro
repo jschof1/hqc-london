@@ -51,7 +51,7 @@ const methodIcons = {
         <div class="hm-trust-row eq-trust"><span>Clear scope</span><span>Labour-based quotations</span><span>Careful delivery</span></div>
       </div>
       <figure class="eq-hero-media">
-        <img src="/images/generated/hqc-restoration-interior.png" alt={illustrativeAlt("/images/generated/hqc-restoration-interior.png", "Period living room with a bay window and a fireplace.")} width="1536" height="1024" fetchpriority="high" loading="eager" decoding="async" />
+        <img src="/images/generated/hqc-restoration-interior.webp" alt={illustrativeAlt("/images/generated/hqc-restoration-interior.webp", "Period living room with a bay window and a fireplace.")} width="1536" height="1024" fetchpriority="high" loading="eager" decoding="async" />
       </figure>
     </section>
 
@@ -274,6 +274,11 @@ const methodIcons = {
           id="contact-form"
           class="eq-form-panel"
         >
+          <input type="hidden" name="landing_page" />
+          <input type="hidden" name="referrer" />
+          <input type="hidden" name="utm_source" />
+          <input type="hidden" name="utm_medium" />
+          <input type="hidden" name="utm_campaign" />
           <div class="grid md:grid-cols-2 gap-6 mb-6">
             <label class="block">
               <span class="block mb-2 text-navy font-medium">Full Name *</span>
@@ -385,7 +390,11 @@ const methodIcons = {
         </div>
 
         <script>
+          import { watchAttributionFields } from '../scripts/attribution-fields.js';
+
           const form = document.getElementById('contact-form');
+          // Consent-bound landing page, referrer and cleaned campaign tags (shared with the quote form).
+          watchAttributionFields(form);
           const successMessage = document.getElementById('contact-success');
           const submitBtn = form?.querySelector('button[type="submit"]');
           const originalBtnText = submitBtn?.innerHTML;

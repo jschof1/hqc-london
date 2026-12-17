@@ -44,12 +44,13 @@ const sameAs = [
   'https://www.tiktok.com/@highqualityclean',
   'https://www.linkedin.com/company/high-quality-cleaning/',
   'https://www.instagram.com/highqualitycleanltd/',
-  'https://www.bark.com/en/gb/company/high-quality-clean-ltd/LnAX9/'
-
+  'https://www.bark.com/en/gb/company/high-quality-clean-ltd/LnAX9/',
+  'https://www.google.com/maps?cid=12530276344006550849'
 ];
 
 const organizationNode = {
-  '@type': ['LocalBusiness', 'CleaningService'],
+  // CleaningService is not a schema.org type; services carry serviceType on their Service nodes.
+  '@type': 'LocalBusiness',
   '@id': `${baseUrl}/#organization`,
   name: 'High Quality Clean',
   alternateName: 'High Quality Clean',
@@ -193,12 +194,20 @@ const schemaItem = {
     <title>{title}</title>
     <PostHog />
     <script is:inline>
-      // Capture attribution only after analytics consent. The quote form reads it
-      // from this tab's session storage when preparing an enquiry.
+      // Capture attribution only after analytics consent. The quote and contact
+      // forms read it from this tab's session storage when preparing an enquiry.
+      // cleanTag is an inline copy of src/lib/attribution.js (kept in step by
+      // scripts/verify-posthog.test.mjs): campaign values that are not short
+      // lowercase slugs are dropped, never stored.
       (() => {
         const preferenceKey = 'hqc:cookie-preferences:v1';
         const storageKey = 'hqc:attribution';
         const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
+        const cleanTag = (value) => {
+          if (typeof value !== 'string') return '';
+          const tag = value.trim().toLowerCase();
+          return /^[a-z0-9][a-z0-9_-]{0,47}$/.test(tag) && !/\d{6,}/.test(tag) ? tag : '';
+        };
         const applyAttributionConsent = () => {
           try {
             const preferences = JSON.parse(window.localStorage.getItem(preferenceKey) || 'null');
@@ -210,7 +219,7 @@ const schemaItem = {
             const landing = new URL(window.location.href);
             const utm = {};
             for (const key of campaignKeys) {
-              const value = landing.searchParams.get(key)?.trim().slice(0, 120);
+              const value = cleanTag(landing.searchParams.get(key));
               if (value) utm[key] = value;
             }
             let referrer = '';
