@@ -16,10 +16,10 @@ import '../styles/utility-pages.css';
       <p class="mt-5 max-w-3xl text-lg leading-8 text-white/85">Choose one-off, weekly or fortnightly where available. Your submission is a booking request. HQC checks the home, availability, cleaner allocation and applicable payment requirements before sending confirmation.</p>
     </div><figure class="utility-book-photo"><img src="/images/phase8-nov10/r-bed-made.webp" alt={illustrativeAlt("/images/phase8-nov10/r-bed-made.webp", "")} aria-hidden={isIllustrativeImage("/images/phase8-nov10/r-bed-made.webp") ? undefined : "true"} width="800" height="600" decoding="async" /></figure></section>
     <div class="utility-shell utility-book-body">
-      <nav class="utility-book-bar mb-6 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-midnight/10 bg-white px-4 py-2 sm:px-6" aria-label="Booking form options">
+      <div class="utility-book-bar mb-6 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-midnight/10 bg-white px-4 py-2 sm:px-6" role="group" aria-label="Essential Clean booking quick actions">
         <a class="hm-cta-link utility-inline-cta" href="https://highqualitycleanlimited.launch27.com/?w_cleaning" target="_blank" rel="noopener noreferrer">Open booking form in a new tab <span class="hm-cta-chip" aria-hidden="true"></span></a>
         <a class="hm-cta-link hm-cta-secondary utility-inline-cta utility-book-jump" href="#booking-form">Jump to booking form <span class="hm-cta-chip" aria-hidden="true"></span></a>
-      </nav>
+      </div>
       <div class="utility-book-notices">
       <p class="mt-4 max-w-3xl leading-7 text-slate" data-reveal>Entering payment details does not itself collect payment or confirm a booking. HQC decides whether any advance payment applies to your service and takes it where required before sending its confirmation email.</p>
       <p class="mt-4 max-w-3xl leading-7 text-slate" data-reveal>If you select Heavy Build-Up / Restoration Required, HQC will contact you before any confirmation because a different service or assessment may be needed. The 30% first-clean offer is for eligible new weekly or fortnightly clients with a three-month commitment, subject to the <a class="underline" href="/terms-and-conditions/">Terms</a>. One-off bookings do not qualify.</p>
@@ -60,7 +60,9 @@ import '../styles/utility-pages.css';
     const data = event.data;
     const reported = data?.type === 'iframeHeight' ? data.height
       : data && typeof data === 'object' && 'iframeId' in data ? data.value : undefined;
-    const height = Number(reported);
-    if (reported !== undefined && reported !== null && reported !== '' && Number.isFinite(height) && height >= 300 && height <= 20000) iframe.style.height = `${Math.ceil(height)}px`;
+    // Only a number or a plain decimal string counts; arrays and objects are never coerced.
+    const height = typeof reported === 'number' ? reported
+      : typeof reported === 'string' && /^\d+(?:\.\d+)?$/.test(reported.trim()) ? Number(reported.trim()) : NaN;
+    if (Number.isFinite(height) && height >= 300 && height <= 20000) iframe.style.height = `${Math.ceil(height)}px`;
   });
 </script>

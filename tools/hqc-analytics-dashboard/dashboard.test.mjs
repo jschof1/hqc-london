@@ -7,7 +7,9 @@ import { COOKIE, MAX_AGE_S, sha256Hex } from './auth.mjs';
 import { addDays, buildQueries, clearCache, periodFor, QUERY_URL, safePath, STALE_MS } from './analytics.mjs';
 import { escapeHtml } from './page.mjs';
 
-const NOW = Date.parse('2026-12-03T12:00:00Z');
+// A date well after tracking began (10 December 2026), so comparisons and
+// daily zeros are real. Coverage before tracking began is tested separately.
+const NOW = Date.parse('2027-12-03T12:00:00Z');
 const SECRET = 's'.repeat(40);
 const LINK_KEY = 'k'.repeat(43);
 const OWNER_KEY = 'o'.repeat(43);
@@ -242,7 +244,7 @@ test('the tracked-links query reads only the three campaign tags, filtered to th
   const sql = buildQueries(periodFor(30, NOW)).campaigns;
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
     const raw = `coalesce(properties.${key}, '')`.replace(/[.()$]/g, '\\$&');
-    assert.match(sql, new RegExp(`if\\(match\\(${raw}, '\\^\\[a-z0-9\\]\\[a-z0-9_-\\]\\{0,47\\}\\$'\\) AND NOT match\\(${raw}, '\\[0-9\\]\\{6\\}'\\), ${raw}, ''\\) AS tag_${key.slice(4)}`));
+    assert.match(sql, new RegExp(`if\\(match\\(${raw}, '\\^\\[a-z0-9\\]\\[a-z0-9_-\\]\\{0,47\\}\\$'\\) AND NOT match\\(${raw}, '\\(\\[0-9\\]\\[-_\\]\\*\\)\\{6\\}'\\), ${raw}, ''\\) AS tag_${key.slice(4)}`));
   }
   assert.doesNotMatch(sql, /utm_(content|term|id)|gclid|fbclid/);
   assert.match(sql, /GROUP BY tag_source, tag_medium, tag_campaign\nORDER BY visitors DESC, enquiries DESC, tag_source, tag_medium, tag_campaign LIMIT 11$/);
@@ -282,7 +284,7 @@ test('populated and truncated data render labelled, escaped aggregates', async (
   const many = real.map((path, i) => [path, 100 - i, 50 - i]);
   const data = {
     summary: [[120, 400, 100, 380]],
-    trend: [['2026-12-02', 10, 30], ['2026-12-03', 12, 40]],
+    trend: [['2027-12-02', 10, 30], ['2027-12-03', 12, 40]],
     paths: [['<script>alert(1)</script>', 500, 1], ...many.slice(0, 10)],
     sources: [['google', 60, 200], ['unattributed', 40, 150], ['"><img src=x>', 5, 5]],
     enquiries: [['form_started', 'quote', '', 20], ['form_attempted', 'quote', '', 12], ['form_receipt', 'quote', '', 10],
@@ -300,7 +302,7 @@ test('populated and truncated data render labelled, escaped aggregates', async (
   assert.match(html, /A required answer was missing/);
   assert.match(html, /Tapped to call/);
   assert.match(html, /Up 20% on 20 Nov to 26 Nov/);
-  assert.match(html, /27 Nov to 3 Dec 2026, London time/);
+  assert.match(html, /27 Nov to 3 Dec 2027, London time/);
   assert.match(html, /<h2 id="sources-title">Where visitors came from<\/h2>/);
   assert.match(html, /<th scope="col" class="n">Visitors<\/th>/);
   assert.equal((html.match(/<rect /g) ?? []).length, 2);
@@ -311,7 +313,7 @@ test('escapeHtml covers every HTML-significant character', () => {
 });
 
 test('page meets small-screen and accessibility layout rules', async () => {
-  const { html } = await request('/', { cookie: session(), data: { ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2026-12-03', 1, 1]] } });
+  const { html } = await request('/', { cookie: session(), data: { ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2027-12-03', 1, 1]] } });
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
   assert.match(html, /<html lang="en-GB">/);
   assert.match(html, /class="skip" href="#main"/);
@@ -375,16 +377,16 @@ test('current, prior and daily windows share London calendar dates across DST an
       }
     }
   }
-  // 25 Oct 2026 is the 25-hour day. Seven days to 31 Oct must be seven distinct dates, gaps filled with zero.
-  const now = Date.parse('2026-10-31T23:30:00Z');
+  // 31 Oct 2027 is the 25-hour day. Seven days to 6 Nov must be seven distinct dates, gaps filled with zero.
+  const now = Date.parse('2027-11-06T23:30:00Z');
   clearCache();
-  const p = provider({ data: { ...ZERO, summary: [[2, 3, 0, 0]], trend: [['2026-10-25', 1, 2], ['2026-10-31', 1, 1]] } });
+  const p = provider({ data: { ...ZERO, summary: [[2, 3, 0, 0]], trend: [['2027-10-31', 1, 2], ['2027-11-06', 1, 1]] } });
   const response = await handle(new Request('https://dash.example.test/?range=7', { headers: { cookie: session({ now }) } }), env, { fetchImpl: p.fetchImpl, now });
   const html = await response.text();
   const days = [...html.matchAll(/<tr><th scope="row">(\d+ \w+)<\/th><td class="n">(\d+)<\/td><td class="n">(\d+)</g)].map(m => m.slice(1).join(' '));
-  assert.deepEqual(days, ['25 Oct 1 2', '26 Oct 0 0', '27 Oct 0 0', '28 Oct 0 0', '29 Oct 0 0', '30 Oct 0 0', '31 Oct 1 1']);
-  assert.match(html, /None from 18 Oct to 24 Oct/);
-  assert.match(html, /25 Oct to 31 Oct 2026, London time/);
+  assert.deepEqual(days, ['31 Oct 1 2', '1 Nov 0 0', '2 Nov 0 0', '3 Nov 0 0', '4 Nov 0 0', '5 Nov 0 0', '6 Nov 1 1']);
+  assert.match(html, /None from 24 Oct to 30 Oct/);
+  assert.match(html, /31 Oct to 6 Nov 2027, London time/);
 });
 
 test('wrong provider row shapes fail as unavailable instead of rendering zeros', async () => {
@@ -393,8 +395,8 @@ test('wrong provider row shapes fail as unavailable instead of rendering zeros',
     { ...ZERO, summary: [] },
     { ...ZERO, summary: [[1, 2, 3]] },
     { ...ZERO, summary: [['1', 2, 3, 4]] },
-    { ...ZERO, summary: [[1, 2, 3, 4]], trend: [['2026-12-03', null, 1]] },
-    { ...ZERO, trend: [['2026-11-01', 1, 1]] },
+    { ...ZERO, summary: [[1, 2, 3, 4]], trend: [['2027-12-03', null, 1]] },
+    { ...ZERO, trend: [['2027-11-01', 1, 1]] },
     { ...ZERO, trend: [['3 Dec', 1, 1]] },
     { ...ZERO, paths: [['/', -1, 1]] },
     { ...ZERO, sources: [['google', 1.5, 1]] },
@@ -513,7 +515,7 @@ test('comparison copy says the current period includes today so far and the earl
   const html = await page({ ...ZERO, summary: [[120, 400, 100, 380]] });
   assert.match(html, /Up 20% on 20 Nov to 26 Nov/);
   assert.match(html, /Compared with 20 Nov to 26 Nov, which is complete\. This period includes today so far, so it can still rise\./);
-  assert.match(html, /27 Nov to 3 Dec 2026, London time, including today so far/);
+  assert.match(html, /27 Nov to 3 Dec 2027, London time, including today so far/);
 });
 
 test('form and reason are reduced to fixed values inside the query, before grouping and the limit', () => {
@@ -562,7 +564,7 @@ test('comparison says Same only on equality and shows a direction for changes th
 });
 
 test('link clicks, website acceptance, grouped send problems and a visible disclosure marker are labelled', async () => {
-  const html = await page({ ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2026-12-03', 1, 1]],
+  const html = await page({ ...ZERO, summary: [[1, 1, 0, 0]], trend: [['2027-12-03', 1, 1]],
     actions: [['whatsapp_click', 4], ['google_review_started', 3], ['booking_fallback_clicked', 2], ['offer_clicked', 1]],
     enquiries: [['form_receipt', 'quote', '', 2], ['form_error', 'quote', 'receipt_unconfirmed', 1]] });
   for (const text of ['Clicked the WhatsApp link', 'Clicked the Google review link', 'Clicked the booking system link', 'Clicked the introductory offer link']) assert.match(html, new RegExp(text));
@@ -583,9 +585,9 @@ test('tracked links and partners list cleaned tags with their channel, escaped, 
   ] });
   const section = html.slice(html.indexOf('campaigns-title'), html.indexOf('<section', html.indexOf('campaigns-title')));
   for (const col of ['Link or partner', 'Campaign', 'Visitors', 'Pages viewed', 'Enquiries sent']) assert.match(section, new RegExp(`<th scope="col"( class="n")?>${col}</th>`));
-  assert.match(section, /Google Business Profile<small>google<\/small>.*<td>gbp_listing<\/td><td class="n">6<\/td><td class="n">14<\/td><td class="n">2</s);
-  assert.match(section, /clapham-lettings<small>Partner website link<\/small>.*<td>partner-page<\/td><td class="n">3<\/td><td class="n">5<\/td><td class="n">1</s);
-  assert.match(section, /newsletter<small>email<\/small>.*<td>–<\/td>/s);
+  assert.match(section, /Google Business Profile \(organic\)<small>Source: google<\/small>.*<td>gbp_listing<\/td><td class="n">6<\/td><td class="n">14<\/td><td class="n">2</s);
+  assert.match(section, /clapham-lettings<small>Partner website \(referral\)<\/small>.*<td>partner-page<\/td><td class="n">3<\/td><td class="n">5<\/td><td class="n">1</s);
+  assert.match(section, /newsletter<small>Medium: email<\/small>.*<td>–<\/td>/s);
   assert.match(section, /not confirmed bookings/);
 });
 
@@ -595,6 +597,11 @@ test('campaign rows that are not clean slugs or repeat a tag set fail rather tha
     [['<b>x</b>', '', '', 1, 1, 0]],
     [['someone@example.test', '', '', 1, 1, 0]],
     [['call-07123456789', '', '', 1, 1, 0]],
+    [['020-7946-0999', '', '', 1, 1, 0]],
+    [['google', 'tel_07824_390336', '', 1, 1, 0]],
+    [['google', '', 'tel-020-8870-3925', 1, 1, 0]],
+    [[' a ', '', '', 1, 1, 0]],
+    [['a ', '', '', 1, 1, 0]],
     [['Google', '', '', 1, 1, 0]],
     [['google', '', '', -1, 1, 0]],
     [['google', '', '', 1, 1]],
@@ -619,7 +626,8 @@ test('booking page views and Launch27 clicks are always shown, with where bookin
   const zero = await page(ZERO);
   const section = zero.slice(zero.indexOf('booking-title'), zero.indexOf('trend-title'));
   assert.match(section, /Booking page views<\/dt><dd><span class="figure">0</);
-  assert.match(section, /Launch27 booking link clicks<\/dt><dd><span class="figure">0</);
+  assert.match(section, /Launch27 booking link clicks<\/dt><dd><span class="figure">0<\/span><span class="change">Clicks on the external Launch27 booking link<\/span>/);
+  assert.doesNotMatch(section, /new tab/);
   assert.match(section, /Completed bookings and payments are recorded separately in Launch27\./);
   assert.match(section, /Current website tracking started on 10 December 2026\. Earlier history is unavailable in this view, not zero\./);
   const html = await page({ ...ZERO, actions: [['booking_page_viewed', 12], ['booking_fallback_clicked', 4]] });
@@ -628,12 +636,90 @@ test('booking page views and Launch27 clicks are always shown, with where bookin
   assert.match(filled, /Launch27 booking link clicks<\/dt><dd><span class="figure">4</);
 });
 
+test('distinct tag sets that share a source and campaign stay distinguishable by medium', async () => {
+  const html = await page({ ...ZERO, campaigns: [
+    ['clapham-lettings', 'referral', 'spring', 4, 4, 0], ['clapham-lettings', 'partner', 'spring', 3, 3, 0],
+    ['google', 'organic', 'gbp', 2, 2, 0], ['google', '', 'gbp', 1, 1, 0],
+  ] });
+  const section = html.slice(html.indexOf('campaigns-title'), html.indexOf('<section', html.indexOf('campaigns-title')));
+  const labels = [...section.matchAll(/<tr><th scope="row">([^<]*)(?:<small>([^<]*)<\/small>)?<span class="mini"[\s\S]*?<\/th><td>([^<]*)<\/td>/g)].map(m => `${m[1]} | ${m[2] ?? ''} | ${m[3]}`);
+  assert.deepEqual(labels, [
+    'clapham-lettings | Partner website (referral) | spring', 'clapham-lettings | Partner website (partner) | spring',
+    'Google Business Profile (organic) | Source: google | gbp', 'Google Business Profile | Source: google | gbp',
+  ]);
+  assert.equal(new Set(labels).size, labels.length);
+});
+
+// Coverage: tracking began on 10 December 2026 (London). Pages rendered at a given instant.
+const pageAt = async (instant, data, range) => {
+  const now = Date.parse(instant);
+  return (await request(`/?range=${range}`, { cookie: session({ now }), now, data })).html;
+};
+const dailyRows = html => [...html.matchAll(/<tr><th scope="row">([^<]+)(?:<small>([^<]+)<\/small>)?<\/th><td class="n">([^<]+)<\/td><td class="n">([^<]+)<\/td><\/tr>/g)]
+  .map(m => [m[1], m[2] ?? '', m[3], m[4]].filter(Boolean).join(' '));
+const changes = html => [...html.matchAll(/<span class="change">([^<]*)</g)].map(m => m[1]);
+const ACTIVE = { ...ZERO, summary: [[5, 9, 0, 0]], trend: [['2026-12-10', 1, 2], ['2026-12-17', 4, 7]] };
+
+test('on 17 December 2026 the 7-day view has seven tracked days, real zeros and no comparison', async () => {
+  const html = await pageAt('2026-12-17T15:00:00Z', { ...ACTIVE, summary: [[4, 7, 1, 2]], trend: [['2026-12-17', 4, 7]] }, 7);
+  assert.deepEqual(dailyRows(html), ['11 Dec 0 0', '12 Dec 0 0', '13 Dec 0 0', '14 Dec 0 0', '15 Dec 0 0', '16 Dec 0 0', '17 Dec 4 7']);
+  assert.doesNotMatch(html, /Unavailable|\(partial\)/);
+  // The earlier week (4 to 10 Dec) was not fully tracked, so no comparison is shown.
+  assert.deepEqual(changes(html), ['Quote, quick enquiry and offer forms the website accepted', 'Clicks on the external Launch27 booking link']);
+  assert.doesNotMatch(html, /None from|% on|Same as|which is complete/);
+  assert.match(html, /No comparison with 4 Dec to 10 Dec: current tracking started on 10 Dec 2026\. Comparison available once a full prior period is tracked from 10 Dec 2026\./);
+  assert.doesNotMatch(html, /These figures cover/);
+  assert.equal((html.match(/<rect /g) ?? []).length, 1);
+});
+
+test('on 17 December 2026 the 30-day view marks days before 10 Dec unavailable and 10 Dec partial', async () => {
+  const html = await pageAt('2026-12-17T15:00:00Z', ACTIVE, 30);
+  const rows = dailyRows(html);
+  assert.equal(rows.length, 30);
+  assert.deepEqual(rows.slice(0, 2), ['18 Nov Unavailable — —', '19 Nov Unavailable — —']);
+  assert.equal(rows.slice(0, 22).every(row => / Unavailable — —$/.test(row)), true);
+  assert.equal(rows[21], '9 Dec Unavailable — —');
+  assert.deepEqual(rows.slice(22), ['10 Dec (partial) 1 2', '11 Dec 0 0', '12 Dec 0 0', '13 Dec 0 0', '14 Dec 0 0', '15 Dec 0 0', '16 Dec 0 0', '17 Dec 4 7']);
+  assert.doesNotMatch(html, /18 Nov<\/th><td class="n">0/);
+  assert.doesNotMatch(html, /None from|% on|Same as|which is complete/);
+  assert.match(html, /No comparison with 19 Oct to 17 Nov: current tracking started on 10 Dec 2026\. Comparison available once a full prior period is tracked from 10 Dec 2026\./);
+  assert.match(html, /These figures cover 10 Dec 2026 \(partial\) to today only\. Earlier days are unavailable, not zero\./);
+  assert.match(html, /Days before then are marked unavailable and have no bar because no figures exist here, not because there were no visits\./);
+  assert.equal((html.match(/<rect /g) ?? []).length, 2);
+  assert.match(html, /The busiest day was 17 Dec with 7\./);
+});
+
+test('on 17 December 2026 the 90-day view is unavailable for the 82 days before 10 Dec and never compares', async () => {
+  const html = await pageAt('2026-12-17T15:00:00Z', ACTIVE, 90);
+  const rows = dailyRows(html);
+  assert.equal(rows.length, 90);
+  assert.match(rows[0], /^19 Sept? Unavailable — —$/);
+  assert.equal(rows.filter(row => / Unavailable — —$/.test(row)).length, 82);
+  assert.equal(rows[82], '10 Dec (partial) 1 2');
+  assert.equal(rows.filter(row => / 0 0$/.test(row)).length, 6);
+  assert.doesNotMatch(html, /None from|% on|Same as|which is complete/);
+  assert.match(html, /No comparison with 21 Jun to 18 Sept?: current tracking started on 10 Dec 2026\./);
+});
+
+test('a window with no tracked visits before 10 Dec says so without implying a measured zero', async () => {
+  const html = await pageAt('2026-12-17T15:00:00Z', ZERO, 30);
+  assert.match(html, /<p class="note" id="trend-desc">No pages were viewed on the tracked days in this period\.<\/p>/);
+});
+
+test('comparisons return once the earlier period starts after the partial first day', async () => {
+  const data = { ...ZERO, summary: [[6, 12, 3, 6]] };
+  // 18 Dec: the earlier week is 5 to 11 Dec, which includes the partial 10 Dec, so still no comparison.
+  assert.doesNotMatch(await pageAt('2026-12-18T12:00:00Z', data, 7), /% on/);
+  // 25 Dec: the earlier week is 12 to 18 Dec, fully tracked.
+  const html = await pageAt('2026-12-25T12:00:00Z', data, 7);
+  assert.deepEqual(changes(html).slice(0, 2), ['Up 100% on 12 Dec to 18 Dec', 'Up 100% on 12 Dec to 18 Dec']);
+  assert.match(html, /Compared with 12 Dec to 18 Dec, which is complete\./);
+  assert.doesNotMatch(html, /Unavailable|\(partial\)|No comparison/);
+});
+
 test('the daily chart explains missing days before tracking began only when the period reaches back that far', async () => {
-  const before = await page(ZERO);
-  assert.match(before, /Days before then show no figures because none are available here, not because there were no visits\./);
-  clearCache();
-  const now = Date.parse('2027-01-20T12:00:00Z');
-  const p = provider();
-  const response = await handle(new Request('https://dash.example.test/?range=7', { headers: { cookie: session({ now }) } }), env, { fetchImpl: p.fetchImpl, now });
-  assert.doesNotMatch(await response.text(), /Days before then show no figures/);
+  const before = await pageAt('2026-12-17T15:00:00Z', ZERO, 30);
+  assert.match(before, /Days before then are marked unavailable and have no bar because no figures exist here, not because there were no visits\./);
+  const after = await pageAt('2027-01-20T12:00:00Z', ZERO, 7);
+  assert.doesNotMatch(after, /Days before then|Unavailable/);
 });

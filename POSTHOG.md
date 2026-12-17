@@ -72,12 +72,17 @@ Since `hqc-posthog-v3`, every event also carries `utm_source`, `utm_medium` and
 `utm_campaign` from the consented landing record, each omitted when empty. One
 sanitiser (`src/lib/attribution.js`, with an inline copy in the layout head
 script) keeps only lowercase slugs of up to 48 characters
-(`[a-z0-9][a-z0-9_-]{0,47}`) with no run of six or more digits. Anything else,
-such as an email address, phone number, URL or spaced name, is dropped, never
+(`[a-z0-9][a-z0-9_-]{0,47}`). A raw value containing any whitespace (checked
+before lowercasing), or six or more digits even when split by hyphens or
+underscores (`020-7946-0999`, `tel_07824_390336`), is dropped. Anything else
+that is not a slug, such as an email address or URL, is dropped too, never
 repaired. The SDK's own campaign properties are still removed; only these
 cleaned copies are added back. The quote and contact forms send the same cleaned
-values with the landing page and external referrer origin, and the form Worker
-cleans them again without rejecting a form. Sales enquiries from a tagged link
+values with the landing page (HQC origin and path only) and the external
+referrer origin, and the form Worker cleans them again without rejecting a
+form: an overlong or non-text tag is blanked, the landing page is rebuilt as
+`https://highqualityclean.co.uk` plus its path (query, fragment and
+credentials dropped) and the referrer keeps only its origin. Sales enquiries from a tagged link
 get only the fixed CRM tag `hqc - channel - gbp` or `hqc - channel - partner`;
 raw slugs never become CRM tags. Plausible payloads are unchanged.
 

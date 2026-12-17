@@ -1,4 +1,4 @@
-import { ACTION_LABELS, FAILURE_LABELS, FORM_LABELS, REASON_LABELS, RANGES, SOURCE_LABELS, TOP_LIMIT, TRACKING_START } from './analytics.mjs';
+import { ACTION_LABELS, FAILURE_LABELS, FORM_LABELS, REASON_LABELS, RANGES, SOURCE_LABELS, TOP_LIMIT, TRACKING_START_DATE } from './analytics.mjs';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -123,16 +123,26 @@ function change(current, previous, period) {
   return `${current > previous ? 'Up' : 'Down'} ${diff === 0 ? '<1' : diff}% on ${prior}`;
 }
 
+const trackingDay = dayLabel(TRACKING_START_DATE, true);
+
 function totals(model) {
-  const { summary, journey, period } = model;
+  const { summary, journey, period, coverage } = model;
+  // No comparison against a period that tracking did not fully cover.
+  const compare = (current, previous) => (coverage.comparable
+    ? `<span class="change">${escapeHtml(change(current, previous, period))}</span>` : '');
+  const notes = coverage.comparable
+    ? [`Compared with ${span(period.priorStart, period.priorEnd)}, which is complete. This period includes today so far, so it can still rise.`]
+    : [`No comparison with ${span(period.priorStart, period.priorEnd)}: current tracking started on ${trackingDay}. Comparison available once a full prior period is tracked from ${trackingDay}.`,
+      ...(coverage.complete ? [] : [`These figures cover ${trackingDay} (partial) to today only. Earlier days are unavailable, not zero.`]),
+      'This period includes today so far, so it can still rise.'];
   return `<section aria-labelledby="totals-title">
 <h2 id="totals-title">At a glance</h2>
 <dl class="totals">
-<div><dt>Visitors</dt><dd><span class="figure">${number(summary.visitors)}</span><span class="change">${escapeHtml(change(summary.visitors, summary.previousVisitors, period))}</span></dd></div>
-<div><dt>Pages viewed</dt><dd><span class="figure">${number(summary.views)}</span><span class="change">${escapeHtml(change(summary.views, summary.previousViews, period))}</span></dd></div>
+<div><dt>Visitors</dt><dd><span class="figure">${number(summary.visitors)}</span>${compare(summary.visitors, summary.previousVisitors)}</dd></div>
+<div><dt>Pages viewed</dt><dd><span class="figure">${number(summary.views)}</span>${compare(summary.views, summary.previousViews)}</dd></div>
 <div><dt>Enquiries accepted</dt><dd><span class="figure">${number(journey.form_receipt)}</span><span class="change">Quote, quick enquiry and offer forms the website accepted</span></dd></div>
 </dl>
-<p class="note">${escapeHtml(`Compared with ${span(period.priorStart, period.priorEnd)}, which is complete. This period includes today so far, so it can still rise.`)}</p>
+${notes.map(note => `<p class="note">${escapeHtml(note)}</p>`).join('\n')}
 </section>`;
 }
 
@@ -163,29 +173,33 @@ function bookingSection(model) {
 <h2 id="booking-title">Essential Clean™ booking interest</h2>
 <dl class="totals">
 <div><dt>Booking page views</dt><dd><span class="figure">${number(booking.pageViews)}</span></dd></div>
-<div><dt>Launch27 booking link clicks</dt><dd><span class="figure">${number(booking.fallbackClicks)}</span><span class="change">Opened the booking form in a new tab</span></dd></div>
+<div><dt>Launch27 booking link clicks</dt><dd><span class="figure">${number(booking.fallbackClicks)}</span><span class="change">Clicks on the external Launch27 booking link</span></dd></div>
 </dl>
 <p class="note">Website analytics tracks booking-page visits and clicks on the external booking link. Completed bookings and payments are recorded separately in Launch27.</p>
-<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START)}. Earlier history is unavailable in this view, not zero.`)}</p>
+<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START_DATE)}. Earlier history is unavailable in this view, not zero.`)}</p>
 </section>`;
 }
 
 function trendSection(model) {
   const { trend } = model;
-  const max = Math.max(0, ...trend.map(d => d.views));
+  const tracked = trend.filter(d => d.available);
+  const max = Math.max(0, ...tracked.map(d => d.views));
   const width = trend.length * 10;
   const bars = trend.map((d, i) => {
-    const h = max > 0 ? Math.max(d.views > 0 ? 2 : 0, Math.round((d.views / max) * 100)) : 0;
+    const h = d.available && max > 0 ? Math.max(d.views > 0 ? 2 : 0, Math.round((d.views / max) * 100)) : 0;
     return h ? `<rect x="${i * 10 + 1}" y="${100 - h}" width="8" height="${h}"></rect>` : '';
   }).join('');
-  const busiest = trend.reduce((best, d) => (d.views > best.views ? d : best), trend[0] ?? { views: 0, day: '' });
+  const busiest = tracked.reduce((best, d) => (d.views > best.views ? d : best), tracked[0] ?? { views: 0, day: '' });
   const day = value => dayLabel(value);
   const description = max > 0
     ? `Daily pages viewed. The busiest day was ${day(busiest.day)} with ${number(busiest.views)}.`
-    : 'No pages were viewed in this period.';
-  const rows = trend.map(d => `<tr><th scope="row">${escapeHtml(day(d.day))}</th><td class="n">${number(d.visitors)}</td><td class="n">${number(d.views)}</td></tr>`).join('');
-  const coverage = model.period.start < TRACKING_START
-    ? `<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START)}. Days before then show no figures because none are available here, not because there were no visits.`)}</p>`
+    : tracked.length < trend.length ? 'No pages were viewed on the tracked days in this period.' : 'No pages were viewed in this period.';
+  // Days before tracking began are marked unavailable, never shown as 0.
+  const rows = trend.map(d => (d.available
+    ? `<tr><th scope="row">${escapeHtml(day(d.day))}${d.partial ? ' (partial)' : ''}</th><td class="n">${number(d.visitors)}</td><td class="n">${number(d.views)}</td></tr>`
+    : `<tr><th scope="row">${escapeHtml(day(d.day))}<small>Unavailable</small></th><td class="n">—</td><td class="n">—</td></tr>`)).join('');
+  const coverage = !model.coverage.complete
+    ? `<p class="note">${escapeHtml(`Current website tracking started on ${longDay(TRACKING_START_DATE)}, so that day is partial. Days before then are marked unavailable and have no bar because no figures exist here, not because there were no visits.`)}</p>`
     : '';
   return `<section aria-labelledby="trend-title">
 <h2 id="trend-title">Visits over time</h2>
@@ -226,9 +240,13 @@ function sourcesTable(model) {
   });
 }
 
-// Campaign slugs are already cleaned by the site and the query; they are still escaped here.
-const linkName = r => (r.channel === 'gbp' ? 'Google Business Profile' : r.source || 'Not named');
-const linkKind = r => (r.channel === 'gbp' ? r.source : r.channel === 'partner' ? 'Partner website link' : r.medium);
+// Campaign slugs are already cleaned by the site and the query; they are still
+// escaped here. Each row shows its source, medium and campaign, so two
+// distinct tag sets never look the same.
+const withMedium = (name, medium) => (medium ? `${name} (${medium})` : name);
+const linkName = r => (r.channel === 'gbp' ? withMedium('Google Business Profile', r.medium) : r.source || 'Not named');
+const linkKind = r => (r.channel === 'gbp' ? (r.source ? `Source: ${r.source}` : '')
+  : r.channel === 'partner' ? withMedium('Partner website', r.medium) : r.medium ? `Medium: ${r.medium}` : '');
 function campaignsTable(model) {
   const max = Math.max(0, ...model.campaigns.map(r => r.visitors));
   return table({

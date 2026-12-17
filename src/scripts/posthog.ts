@@ -1,6 +1,6 @@
 import type { PostHog, CaptureResult } from 'posthog-js';
 import { eventNames, pageType, payload, safePath, safeProps } from './analytics-contract.js';
-import { channelOf, cleanCampaign } from '../lib/attribution.js';
+import { channelOf, cleanCampaign, cleanTag } from '../lib/attribution.js';
 
 declare global {
   interface Window {
@@ -61,7 +61,7 @@ function acquisitionSource(referrer: string | null | undefined, stored: Record<s
       const landing = sources.get(stored.referrer.replace(/\/?$/, '/'));
       if (landing) return landing;
     }
-    const campaign = typeof stored.utm?.utm_source === 'string' ? stored.utm.utm_source.trim().toLowerCase() : '';
+    const campaign = cleanTag(stored.utm?.utm_source);
     return campaignSources.get(campaign) ?? 'unattributed';
   } catch {
     return current;

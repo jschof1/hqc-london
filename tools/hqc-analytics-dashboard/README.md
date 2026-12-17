@@ -15,15 +15,23 @@ event counts, not people, so the page shows no conversion percentages.
 Booking page views and Launch27 booking link clicks are always shown, including
 zero. The page says that completed bookings and payments are recorded separately
 in Launch27, and that current website tracking started on 10 December 2026:
-earlier history is unavailable in this view, not zero.
+earlier history is unavailable in this view, not zero. In the daily figures,
+days before 10 December 2026 are marked Unavailable (no figure, no bar), 10
+December is marked partial, and later days with no visits show a real 0.
+Previous-period comparisons are hidden until the earlier period starts after 10
+December 2026, so it is fully tracked.
 
 Sources include Google Business Profile (`gbp`) and Partner websites
 (`partner`), set by tagged links. "Tracked links and partners" lists each
 cleaned `utm_source`, `utm_medium` and `utm_campaign` combination (the top 10)
 with visitors, pages viewed and accepted quote, quick enquiry and offer forms.
-The site only sends lowercase slugs of up to 48 characters with no run of six
-digits (`src/lib/attribution.js`); the query blanks anything else before
+The site only sends lowercase slugs of up to 48 characters with no whitespace
+and no six digits, even split by hyphens or underscores, so a phone number is
+dropped (`src/lib/attribution.js`); the query blanks anything else before
 grouping and the Worker checks every value again before it is escaped and shown.
+Each row shows its source, medium and campaign, for example "Partner website
+(referral)" or "Google Business Profile (organic)", so two tag sets never look
+alike.
 
 It is separate from the website build. It renders HTML on the server, sends no
 JavaScript to the browser and loads no external assets.

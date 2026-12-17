@@ -242,7 +242,10 @@ test('later pages keep the consented landing source as a fixed category only', a
 
 test('campaign sources map to known categories and everything else stays unattributed', async () => {
   const cases = [
-    [{ referrer: '', utm: { utm_source: ' Facebook ' } }, 'facebook', { utm_source: 'facebook' }],
+    [{ referrer: '', utm: { utm_source: 'Facebook' } }, 'facebook', { utm_source: 'facebook' }],
+    // Raw whitespace and phone-like values are dropped, not trimmed or repaired.
+    [{ referrer: '', utm: { utm_source: ' facebook ' } }, 'unattributed'],
+    [{ referrer: '', utm: { utm_source: '020-7946-0999', utm_medium: 'tel_07824_390336', utm_campaign: ' a ' } }, 'unattributed'],
     [{ referrer: '', utm: { utm_source: 'ig' } }, 'instagram', { utm_source: 'ig' }],
     [{ referrer: 'https://unknown.example', utm: { utm_source: 'newsletter' } }, 'unattributed', { utm_source: 'newsletter' }],
     [{ referrer: 'https://evil.example/?email=private@example.test' }, 'unattributed'],
@@ -300,7 +303,7 @@ test('tagged Google Business Profile and partner links name their own channel', 
 
 test('only cleaned source, medium and campaign slugs travel with events, including interactions', async () => {
   const b = await browser({ attribution: JSON.stringify({ landingPage: 'https://highqualityclean.co.uk/?utm_source=x', referrer: '',
-    utm: { utm_source: ' Clapham-Lettings ', utm_medium: 'referral', utm_campaign: 'call-07123456789', utm_term: 'term', utm_content: 'content', utm_id: 'id' } }) });
+    utm: { utm_source: 'Clapham-Lettings', utm_medium: 'referral', utm_campaign: '020-7946-0999', utm_term: 'term', utm_content: 'content', utm_id: 'id' } }) });
   await b.consent(true);
   b.interaction('booking_page_viewed', {});
   b.sdk.capture('hqc_interaction', { interaction: 'booking_fallback_clicked', category: 'booking', placement: 'main', utm_source: 'injected' });
@@ -313,7 +316,23 @@ test('only cleaned source, medium and campaign slugs travel with events, includi
     assert.equal(event.properties.acquisition_source, 'partner');
     assert.equal(event.properties.tracking_version, 'hqc-posthog-v3');
   }
-  assert.equal(/07123456789|injected|Clapham|term|content/.test(JSON.stringify(b.captures)), false);
+  assert.equal(/7946|0999|injected|Clapham|term|content/.test(JSON.stringify(b.captures)), false);
+});
+
+test('phone numbers split by hyphens or underscores and raw whitespace never reach PostHog', async () => {
+  for (const utm of [
+    { utm_source: '020-7946-0999', utm_medium: 'referral', utm_campaign: 'tel_07824_390336' },
+    { utm_source: 'tel-020-8870-3925', utm_medium: 'referral', utm_campaign: '44_7824_390336' },
+    { utm_source: ' a ', utm_medium: 'referral', utm_campaign: 'spring offer' },
+  ]) {
+    const b = await browser({ attribution: JSON.stringify({ referrer: '', utm }) });
+    await b.consent(true);
+    const [event] = b.captures;
+    assert.equal(event.properties.utm_source, undefined, JSON.stringify(utm));
+    assert.equal(event.properties.utm_campaign, undefined, JSON.stringify(utm));
+    assert.equal(event.properties.utm_medium, 'referral');
+    assert.doesNotMatch(JSON.stringify(b.captures), /7946|0999|7824|390336|8870|3925|spring|" a "/);
+  }
 });
 
 test('the booking page start signal is not a PostHog event; page views and booking-link clicks are', async () => {
@@ -332,9 +351,19 @@ test('the layout keeps campaign values with the same slug rule as the shared san
   const inline = layout.match(/const cleanTag = (\(value\) => \{[\s\S]*?\n {8}\});/)[1];
   const layoutClean = vm.runInNewContext(`(${inline})`);
   const samples = ['google', ' GBP_Listing ', 'clapham-lettings', 'partner_2026', 'a'.repeat(48), 'a'.repeat(49), '-lead', '_x',
-    'gbp listing', 'someone@example.test', 'call-07123456789', 'ref-123456', 'ref-12345', 'https://x.test', '', '   ', 'café', 'x/y', null, undefined, 42, {}];
+    'gbp listing', 'someone@example.test', 'call-07123456789', 'ref-123456', 'ref-12345', 'https://x.test', '', '   ', 'café', 'x/y', null, undefined, 42, {},
+    '020-7946-0999', 'tel_07824_390336', 'tel-020-8870-3925', '44_7824_390336', '1-2-3-4-5-6', '1_2-3__4--5_6', '12345-x', 'spring-2026-12',
+    ' a ', 'a ', ' a', '\ta', 'a\nb', 'a\u00a0b', 'GBP_Listing', ['gbp'], '2'.repeat(5)];
   for (const value of samples) assert.equal(layoutClean(value), cleanTag(value), JSON.stringify(value));
-  assert.equal(cleanTag(' GBP_Listing '), 'gbp_listing');
+  assert.equal(cleanTag('GBP_Listing'), 'gbp_listing');
+  // Raw whitespace anywhere is rejected before case folding, never trimmed.
+  for (const value of [' GBP_Listing ', ' a ', 'a ', ' a', '\ta', 'a\nb']) assert.equal(cleanTag(value), '', JSON.stringify(value));
+  // Six or more digits split by hyphens or underscores (phone numbers) are rejected.
+  for (const value of ['020-7946-0999', 'tel_07824_390336', 'tel-020-8870-3925', '44_7824_390336', '1-2-3-4-5-6', '1_2-3__4--5_6', 'spring-2026-12']) {
+    assert.equal(cleanTag(value), '', value);
+  }
+  assert.equal(cleanTag('12345-x'), '12345-x');
+  assert.equal(cleanTag('partner_2026'), 'partner_2026');
   assert.equal(cleanTag('a'.repeat(49)), '');
   assert.equal(cleanTag('someone@example.test'), '');
   assert.equal(cleanTag('call-07123456789'), '');
@@ -348,4 +377,19 @@ test('the layout keeps campaign values with the same slug rule as the shared san
   // The capture itself goes through cleanTag, not the earlier trim-and-truncate.
   assert.match(layout, /const value = cleanTag\(landing\.searchParams\.get\(key\)\);/);
   assert.doesNotMatch(layout, /\.trim\(\)\.slice\(0, 120\)/);
+});
+
+test('the consented head capture never stores a phone-like or space-padded campaign tag', async () => {
+  const layout = await readFile(new URL('../src/layouts/Layout.astro', import.meta.url), 'utf8');
+  const script = layout.match(/<script is:inline>([\s\S]*?applyAttributionConsent[\s\S]*?)<\/script>/)[1];
+  const session = new Map();
+  const storage = values => ({ getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) });
+  const window = {
+    addEventListener() {},
+    localStorage: storage(new Map([['hqc:cookie-preferences:v1', JSON.stringify({ version: 1, analytics: true })]])),
+    sessionStorage: storage(session),
+    location: { href: 'https://highqualityclean.co.uk/?utm_source=020-7946-0999&utm_medium=+referral+&utm_campaign=tel_07824_390336&utm_term=tel-020-8870-3925&utm_id=44_7824_390336&utm_content=flyer' },
+  };
+  vm.runInNewContext(script, { window, URL, document: { referrer: '' } });
+  assert.deepEqual(JSON.parse(session.get('hqc:attribution')).utm, { utm_content: 'flyer' });
 });

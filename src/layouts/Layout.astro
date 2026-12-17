@@ -204,9 +204,9 @@ const schemaItem = {
         const storageKey = 'hqc:attribution';
         const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
         const cleanTag = (value) => {
-          if (typeof value !== 'string') return '';
-          const tag = value.trim().toLowerCase();
-          return /^[a-z0-9][a-z0-9_-]{0,47}$/.test(tag) && !/\d{6,}/.test(tag) ? tag : '';
+          if (typeof value !== 'string' || /\s/.test(value)) return '';
+          const tag = value.toLowerCase();
+          return /^[a-z0-9][a-z0-9_-]{0,47}$/.test(tag) && !/(?:\d[-_]*){6}/.test(tag) ? tag : '';
         };
         const applyAttributionConsent = () => {
           try {

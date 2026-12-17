@@ -344,8 +344,8 @@ test('classification preserves every existing quote field and normalizes metadat
     desired_date: '2026-11-03', required_service_date: '2026-11-03', checkout_date: '2026-11-01',
     inspection_date: '2026-11-02', move_in_date: '2026-11-04', operating_hours: 'Evenings',
     mobilisation_requirements: 'Access arranged', tupe_context: 'Unknown', property_type: 'flat',
-    bedrooms: '2', bathrooms: '1', source_page: '/request-a-quote/', landing_page: '/deep-cleaning-london/',
-    referrer: 'https://example.test/', utm_source: 'test', utm_medium: 'paid', utm_campaign: 'test',
+    bedrooms: '2', bathrooms: '1', source_page: '/request-a-quote/', landing_page: 'https://highqualityclean.co.uk/deep-cleaning-london/',
+    referrer: 'https://example.test', utm_source: 'test', utm_medium: 'paid', utm_campaign: 'test',
     utm_content: 'test', utm_term: 'clean', utm_id: '123', intent: 'moving',
     source: 'forged', form_type: 'contact', enquiry_type: 'complex',
   };
@@ -952,12 +952,13 @@ test('quick sales enquiry remains sales when an optional message is present', as
 test('contact forwards landing page, referrer and cleaned campaign tags without classifying the enquiry', async () => capture(async calls => {
   const contact = { name: quote.name, email: quote.email, service: 'partnership', message: 'Question', privacy_consent: 'yes' };
   const attribution = { landing_page: 'https://highqualityclean.co.uk/?utm_source=clapham-lettings', referrer: 'https://clapham-lettings.example/',
-    utm_source: ' Clapham-Lettings ', utm_medium: 'referral', utm_campaign: 'gbp_listing', utm_term: 'dropped', utm_content: 'dropped', utm_id: 'dropped' };
+    utm_source: 'Clapham-Lettings', utm_medium: 'referral', utm_campaign: 'gbp_listing', utm_term: 'dropped', utm_content: 'dropped', utm_id: 'dropped' };
   assert.equal((await invoke('contact', { ...contact, ...attribution })).status, 200);
   const { url, payload } = calls.at(-1);
   assert.equal(url, env.CONTACT_FORM_WEBHOOK);
-  assert.equal(payload.landing_page, attribution.landing_page);
-  assert.equal(payload.referrer, attribution.referrer);
+  // The landing page keeps only its HQC path and the referrer only its origin.
+  assert.equal(payload.landing_page, 'https://highqualityclean.co.uk/');
+  assert.equal(payload.referrer, 'https://clapham-lettings.example');
   assert.deepEqual([payload.utm_source, payload.utm_medium, payload.utm_campaign], ['clapham-lettings', 'referral', 'gbp_listing']);
   for (const key of ['utm_term', 'utm_content', 'utm_id']) assert.equal(key in payload, false, key);
   // Contact is not a sales enquiry: no source, type, service or channel tags.
@@ -979,6 +980,75 @@ test('campaign values that are not short lowercase slugs are blanked by the serv
     assert.doesNotMatch(JSON.stringify(payload), /someone@|07123|evil|<script>|a{49}/);
   }
   assert.equal(calls[0].payload.classification_tags, classification('residential', 'deep clean'));
+}));
+
+const contactForm = { name: quote.name, email: quote.email, service: 'supplier', message: 'Question' };
+
+test('phone numbers split by hyphens or underscores and raw whitespace in campaign tags are blanked on both forms', async () => capture(async calls => {
+  const unsafe = { utm_source: '020-7946-0999', utm_medium: ' a ', utm_campaign: 'tel_07824_390336' };
+  const quoteOnly = { utm_term: 'tel-020-8870-3925', utm_content: '44_7824_390336', utm_id: 'a b' };
+  // The customer's own phone field is a different number, so any match below is a leaked tag.
+  for (const [kind, body] of [['quote', { ...quote, phone: '020 3000 1111', ...unsafe, ...quoteOnly }], ['contact', { ...contactForm, ...unsafe }]]) {
+    const before = calls.length;
+    const response = await invoke(kind, body);
+    assert.equal(response.status, 200, kind);
+    assert.equal(calls.length, before + 1, kind);
+    const { payload } = calls.at(-1);
+    for (const key of Object.keys(kind === 'quote' ? { ...unsafe, ...quoteOnly } : unsafe)) assert.equal(payload[key], '', `${kind} ${key}`);
+    assert.doesNotMatch(JSON.stringify(payload), /7946|0999|7824|390336|8870|3925|" a "|a b/, kind);
+  }
+  // Neither tag set selects a CRM channel.
+  assert.equal(calls[0].payload.classification_tags, classification('residential', 'deep clean'));
+  assert.equal(calls[1].payload.classification_tags, '');
+}));
+
+test('an overlong or non-text campaign tag is blanked and the enquiry is still delivered once', async () => {
+  for (const kind of ['quote', 'contact']) {
+    for (const utm_source of ['a'.repeat(2001), 12345, ['google'], { value: 'google' }, null, true]) {
+      await capture(async calls => {
+        const body = { ...(kind === 'quote' ? quote : contactForm), utm_source, utm_medium: 'referral' };
+        assert.ok(JSON.stringify(body).length < 32_768);
+        const response = await invoke(kind, body);
+        assert.equal(response.status, 200, `${kind} ${JSON.stringify(utm_source).slice(0, 20)}`);
+        assert.equal((await response.json()).ok, true);
+        assert.equal(calls.length, 1, kind);
+        assert.equal(calls[0].payload.utm_source, '', kind);
+        assert.equal(calls[0].payload.utm_medium, 'referral', kind);
+      });
+    }
+  }
+  // The total body cap and required fields still apply.
+  await noFetch(async () => {
+    assert.equal((await invoke('contact', { ...contactForm, utm_source: 'a'.repeat(40_000) })).status, 413);
+    assert.equal((await invoke('quote', { ...quote, phone: undefined, utm_source: 'a'.repeat(2001) })).status, 400);
+  });
+});
+
+test('landing page and referrer are reduced to an HQC path and an external origin, never rejected', async () => capture(async calls => {
+  const cases = [
+    [{ landing_page: 'https://highqualityclean.co.uk/request-a-quote/?email=a@b.com#x', referrer: '"><img src=x>' },
+      { landing_page: 'https://highqualityclean.co.uk/request-a-quote/', referrer: '' }],
+    [{ landing_page: 'https://user:secret@www.highqualityclean.co.uk/contact/', referrer: 'https://user:secret@partner.example/page?email=a@b.com' },
+      { landing_page: 'https://highqualityclean.co.uk/contact/', referrer: 'https://partner.example' }],
+    [{ landing_page: 'https://evil.example/?q=1', referrer: 'javascript:alert(1)' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: 'http://highqualityclean.co.uk/', referrer: 'ftp://files.example/' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '/a"><img src=x>/', referrer: 'https://a"b.example/' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '/deep-cleaning-london/?utm_source=x', referrer: 'https://www.google.com/search?q=a@b.com' },
+      { landing_page: 'https://highqualityclean.co.uk/deep-cleaning-london/', referrer: 'https://www.google.com' }],
+    [{ landing_page: `https://highqualityclean.co.uk/${'a'.repeat(2001)}`, referrer: 42 }, { landing_page: '', referrer: '' }],
+    [{ landing_page: ['https://highqualityclean.co.uk/'], referrer: { href: 'https://x.example' } }, { landing_page: '', referrer: '' }],
+  ];
+  for (const kind of ['quote', 'contact']) {
+    for (const [input, expected] of cases) {
+      const before = calls.length;
+      const response = await invoke(kind, { ...(kind === 'quote' ? quote : contactForm), ...input });
+      assert.equal(response.status, 200, `${kind} ${JSON.stringify(input).slice(0, 60)}`);
+      assert.equal(calls.length, before + 1);
+      const { payload } = calls.at(-1);
+      assert.deepEqual({ landing_page: payload.landing_page, referrer: payload.referrer }, expected, `${kind} ${JSON.stringify(input).slice(0, 60)}`);
+      assert.doesNotMatch(JSON.stringify(payload), /a@b\.com|<img|secret|evil|javascript/, kind);
+    }
+  }
 }));
 
 test('quotes from tagged Google Business Profile and partner links carry one finite channel tag', async () => capture(async calls => {
@@ -1022,17 +1092,24 @@ test('quote and contact hidden fields are filled only from consented, cleaned at
     const names = ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
     const inputs = Object.fromEntries(names.map(name => [name, { value: 'stale' }]));
     const form = { querySelector: selector => inputs[selector.match(/^input\[type="hidden"\]\[name="([a-z_]+)"\]$/)?.[1]] ?? null };
-    const context = { window };
+    const context = { window, URL };
     vm.runInNewContext(`${outputFiles[0].text}; this.fields = fields;`, context);
     context.fields.watchAttributionFields(form);
     const values = () => Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]));
     return { values, local, listeners };
   };
   const stored = { landingPage: 'https://highqualityclean.co.uk/?utm_source=google', referrer: 'javascript:alert(1)',
-    utm: { utm_source: ' Google ', utm_medium: 'organic', utm_campaign: 'someone@example.test', utm_term: 'call-07123456789', utm_content: 'flyer', utm_id: 'x y' } };
+    utm: { utm_source: 'Google', utm_medium: 'organic', utm_campaign: 'someone@example.test', utm_term: 'call-07123456789', utm_content: 'flyer', utm_id: 'x y' } };
   const accepted = run({ version: 1, analytics: true }, stored);
-  assert.deepEqual(accepted.values(), { landing_page: stored.landingPage, referrer: '', utm_source: 'google', utm_medium: 'organic',
+  assert.deepEqual(accepted.values(), { landing_page: 'https://highqualityclean.co.uk/', referrer: '', utm_source: 'google', utm_medium: 'organic',
     utm_campaign: '', utm_term: '', utm_content: 'flyer', utm_id: '' });
+  // Stored values are re-cleaned: query-borne emails, markup, phone-like and space-padded tags never fill a field.
+  const hostile = run({ version: 1, analytics: true }, { landingPage: 'https://highqualityclean.co.uk/contact/?email=a@b.com', referrer: '"><img src=x>',
+    utm: { utm_source: '020-7946-0999', utm_medium: ' a ', utm_campaign: 'tel_07824_390336', utm_content: 'flyer' } });
+  assert.deepEqual(hostile.values(), { landing_page: 'https://highqualityclean.co.uk/contact/', referrer: '', utm_source: '', utm_medium: '',
+    utm_campaign: '', utm_term: '', utm_content: 'flyer', utm_id: '' });
+  const external = run({ version: 1, analytics: true }, { landingPage: 'https://evil.example/', referrer: 'https://partner.example/page?x=1', utm: {} });
+  assert.deepEqual([external.values().landing_page, external.values().referrer], ['', 'https://partner.example']);
   for (const [consent, attribution] of [[undefined, stored], [{ version: 1, analytics: false }, stored], [{ version: 2, analytics: true }, stored],
     [{ version: 1, analytics: true }, 'not json'], [{ version: 1, analytics: true }, undefined], [{ version: 1, analytics: true }, ['x']]]) {
     assert.ok(Object.values(run(consent, attribution).values()).every(value => value === ''), JSON.stringify(consent));

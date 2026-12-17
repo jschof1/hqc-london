@@ -44,8 +44,10 @@ const FAILURES = ['form_validation', 'form_error', 'form_abandoned'];
 const NAMED_ACTIONS = ['phone_click', 'whatsapp_click', 'request_quote', 'primary_cta', 'secondary_cta', 'find_my_service', 'google_review_started'];
 const INTERACTION_ACTIONS = ['booking_page_viewed', 'booking_fallback_clicked', 'quote_route_selected', 'offer_clicked'];
 const list = values => values.map(value => `'${value}'`).join(', ');
-// The first production event of the current website tracking (project 381052).
-export const TRACKING_START = '2026-12-10';
+// London calendar date of the first production event of the current website
+// tracking (project 381052). Earlier days have no figures here (unavailable,
+// not zero) and this first day is partial.
+export const TRACKING_START_DATE = '2026-12-10';
 
 // London calendar dates, stepped on the calendar rather than in 24-hour
 // instants, so DST changes never shift or merge a day.
@@ -134,10 +136,11 @@ const RAW_PATH = `coalesce(properties.$pathname, '')`;
 const CANONICAL_PATH = `concat(replaceRegexpAll(lower(${RAW_PATH}), '/+$', ''), '/')`;
 const PATH_BUCKET = `if(${RAW_PATH} LIKE '/%' AND ${CANONICAL_PATH} IN (${list(sitePaths)}), ${CANONICAL_PATH}, '/other/')`;
 const RAW_SOURCE = `coalesce(properties.acquisition_source, '')`;
-// HogQL mirror of cleanTag (src/lib/attribution.js): a slug, or ''.
+// HogQL mirror of cleanTag (src/lib/attribution.js): a slug with no run of
+// six digits, even split by hyphens or underscores (a phone number), or ''.
 const tagBucket = key => {
   const raw = `coalesce(properties.${key}, '')`;
-  return `if(match(${raw}, '^[a-z0-9][a-z0-9_-]{0,47}$') AND NOT match(${raw}, '[0-9]{6}'), ${raw}, '')`;
+  return `if(match(${raw}, '^[a-z0-9][a-z0-9_-]{0,47}$') AND NOT match(${raw}, '([0-9][-_]*){6}'), ${raw}, '')`;
 };
 const TAG = { utm_source: tagBucket('utm_source'), utm_medium: tagBucket('utm_medium'), utm_campaign: tagBucket('utm_campaign') };
 const SOURCE_BUCKET = `if(${RAW_SOURCE} IN (${list(Object.keys(SOURCE_LABELS))}), ${RAW_SOURCE}, 'other')`;
@@ -227,12 +230,19 @@ export function shapeModel(period, raw) {
   const [[visitors, views, previousVisitors, previousViews]] = raw.summary;
   const summary = { visitors, views, previousVisitors, previousViews };
 
+  // A tracked day with no row is a measured zero; a day before tracking began
+  // is unavailable and carries no figures at all.
   const byDay = new Map(raw.trend.map(([day, v, pv]) => [day, { visitors: v, views: pv }]));
   const trend = [];
   for (let i = 0; i < days; i++) {
     const day = addDays(period.start, i);
-    trend.push({ day, ...(byDay.get(day) ?? { visitors: 0, views: 0 }) });
+    const available = day >= TRACKING_START_DATE;
+    trend.push({ day, available, partial: day === TRACKING_START_DATE,
+      ...(available ? byDay.get(day) ?? { visitors: 0, views: 0 } : { visitors: null, views: null }) });
   }
+  // Previous-period comparisons need a fully tracked earlier period: one that
+  // starts after the partial first day. Until then none is shown.
+  const coverage = { complete: period.start > TRACKING_START_DATE, comparable: period.priorStart > TRACKING_START_DATE };
 
   const paths = unique(raw.paths.map(([path, v, u]) => ({ path: safePath(path), views: v, visitors: u })), r => r.path, 'path')
     .slice(0, TOP_LIMIT).sort((a, b) => b.views - a.views);
@@ -276,7 +286,7 @@ export function shapeModel(period, raw) {
 
   const anyForms = raw.enquiries.length > 0;
   return {
-    days, period, summary, trend, paths, sources, campaigns, booking, journey,
+    days, period, coverage, summary, trend, paths, sources, campaigns, booking, journey,
     forms: [...headlineForms.values()],
     otherForms: [...otherForms.values()].sort((a, b) => b.form_started - a.form_started),
     failures: [...failures.values()].sort((a, b) => b.total - a.total),

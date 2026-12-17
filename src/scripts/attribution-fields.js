@@ -1,10 +1,11 @@
-import { cleanTag } from '../lib/attribution.js';
+import { cleanLandingPage, cleanReferrer, cleanTag } from '../lib/attribution.js';
 
 // Fills a form's hidden attribution inputs from this tab's consent-bound
 // landing record (written by the head script in src/layouts/Layout.astro).
 // Without analytics consent every field is blank. Campaign tags pass the
-// shared slug sanitiser; the landing page and referrer are kept only as
-// http(s) URLs. The form Worker re-checks every value.
+// shared slug sanitiser; the landing page keeps only an HQC (or this
+// preview's) origin and path, and the referrer only an http(s) origin. The
+// form Worker re-checks every value.
 const preferenceKey = 'hqc:cookie-preferences:v1';
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
 
@@ -19,14 +20,20 @@ function storedAttribution() {
   }
 }
 
-const webAddress = value => (typeof value === 'string' && /^https?:\/\/[^\s]+$/.test(value) ? value.slice(0, 500) : '');
+function thisOrigin() {
+  try {
+    return window.location?.origin ? [window.location.origin] : [];
+  } catch {
+    return [];
+  }
+}
 
 export function attributionValues() {
   const stored = storedAttribution();
   const utm = stored.utm && typeof stored.utm === 'object' ? stored.utm : {};
   return {
-    landing_page: webAddress(stored.landingPage),
-    referrer: webAddress(stored.referrer),
+    landing_page: cleanLandingPage(stored.landingPage, thisOrigin()),
+    referrer: cleanReferrer(stored.referrer),
     ...Object.fromEntries(campaignKeys.map(key => [key, cleanTag(utm[key])])),
   };
 }

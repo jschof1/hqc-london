@@ -52,7 +52,41 @@ function fixture(host = contract.previewDomain) {
       target.closest = selector => selector === 'a[href]' ? target : selector === parent ? target : null;
       documentListeners.click?.({ target });
     },
+    // Clicks a link with its real ancestor chain (outermost first, the link last),
+    // so the adapter's closest() placement checks see the actual markup.
+    clickChain: chain => {
+      const link = chain.at(-1);
+      const target = new Element();
+      target.getAttribute = name => link.attrs.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? null;
+      target.hasAttribute = name => new RegExp(`(?:^|\\s)${name}(?:=|\\s|$)`).test(link.attrs);
+      target.closest = selector => {
+        const parts = selector.split(',').map(part => part.trim());
+        const hit = [...chain].reverse().some(el => parts.some(part => part === 'a[href]' ? el === link
+          : part.startsWith('#') ? el.id === part.slice(1) : el.name === part));
+        return hit ? target : null;
+      };
+      documentListeners.click?.({ target });
+    },
   };
+}
+
+// Every Launch27 link on a page with its ancestor elements, read from the page source.
+function launch27Chains(page) {
+  const markup = page.replace(/^---[\s\S]*?---/, '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '');
+  const voids = new Set(['img', 'br', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'embed', 'track', 'area', 'col', 'base', 'param']);
+  const stack = [], chains = [];
+  for (const [, closing, rawName, attrs] of markup.matchAll(/<(\/?)([A-Za-z][\w.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
+    const name = rawName.toLowerCase();
+    if (closing) {
+      const index = stack.map(el => el.name).lastIndexOf(name);
+      if (index >= 0) stack.length = index;
+      continue;
+    }
+    const element = { name, id: attrs.match(/(?:^|\s)id="([^"]+)"/)?.[1] ?? '', attrs: attrs.trim() };
+    if (name === 'a' && /(?:^|\s)href="https:\/\/highqualitycleanlimited\.launch27\.com\//.test(attrs)) chains.push([...stack, element]);
+    if (!attrs.trim().endsWith('/') && !voids.has(name)) stack.push(element);
+  }
+  return chains;
 }
 
 test('real adapter gates consent, isolates previews, deduplicates receipts and honours withdrawal', () => {
@@ -194,11 +228,16 @@ test('the booking page resizes its Launch27 frame from either height message, on
   assert.equal(send({ type: 'iframeHeight', height: 1234.2 }), '1235px');
   assert.equal(send({ value: 12559, iframeId: 'launch27-widget' }), '12559px');
   assert.equal(send({ value: '900', iframeId: 'x' }), '900px');
+  assert.equal(send({ value: ' 900.4 ', iframeId: 'x' }), '901px');
   assert.equal(send({ type: 'iframeHeight', height: 20000 }), '20000px');
   assert.equal(send({ type: 'iframeHeight', height: 300 }), '300px');
   for (const data of [{ type: 'iframeHeight', height: 20001 }, { value: 299, iframeId: 'x' }, { value: 1200 }, { height: 1200 },
     { type: 'iframeHeight', height: 'tall' }, { type: 'iframeHeight', height: Infinity }, { value: null, iframeId: 'x' },
-    { value: '', iframeId: 'x' }, 'iframeHeight:1200', null, 1200]) {
+    { value: '', iframeId: 'x' }, 'iframeHeight:1200', null, 1200,
+    // Arrays, objects and loose strings are never coerced into a height.
+    { value: [900], iframeId: 'x' }, { type: 'iframeHeight', height: [900] }, { value: { toString: 1 }, iframeId: 'x' },
+    { value: { valueOf: () => 900 }, iframeId: 'x' }, { value: '0x400', iframeId: 'x' }, { value: '1e3', iframeId: 'x' },
+    { value: '900px', iframeId: 'x' }, { value: '-900', iframeId: 'x' }, { value: true, iframeId: 'x' }, { value: NaN, iframeId: 'x' }]) {
     assert.equal(send(data), 'unset', JSON.stringify(data));
   }
   assert.equal(send({ type: 'iframeHeight', height: 1200 }, { from: 'https://evil.example' }), 'unset');
@@ -210,7 +249,7 @@ test('the booking page resizes its Launch27 frame from either height message, on
 
 test('the booking page offers a new-tab link and a phone jump to the form, both tracked as the existing booking link', async () => {
   const page = await readFile(new URL('../src/pages/book-essential-clean.astro', import.meta.url), 'utf8');
-  const bar = page.match(/<nav class="utility-book-bar[^"]*" aria-label="Booking form options">([\s\S]*?)<\/nav>/)?.[1];
+  const bar = page.match(/<div class="utility-book-bar[^"]*" role="group" aria-label="Essential Clean booking quick actions">([\s\S]*?)<\/div>/)?.[1];
   assert.ok(bar, 'utility bar');
   assert.match(bar, /<a class="[^"]*" href="https:\/\/highqualitycleanlimited\.launch27\.com\/\?w_cleaning" target="_blank" rel="noopener noreferrer">Open booking form in a new tab /);
   assert.match(bar, /<a class="[^"]*\butility-book-jump\b[^"]*" href="#booking-form">Jump to booking form /);
@@ -218,10 +257,26 @@ test('the booking page offers a new-tab link and a phone jump to the form, both 
   assert.match(page, /<div id="booking-form" class="[^"]*\bscroll-mt-24\b[^"]*">\s*<iframe\s+id="booking-widget-iframe"/);
   // The bottom fallback is kept. Both Launch27 links share the analytics adapter's per-page booking dedup.
   assert.equal((page.match(/href="https:\/\/highqualitycleanlimited\.launch27\.com\/\?w_cleaning" target="_blank"/g) ?? []).length, 2);
-  const f = fixture('highqualityclean.co.uk');
-  f.window.hqcCookiePreferences.analytics = true;
-  f.emit('hqc:cookie-preferences-updated');
-  f.click('https://highqualitycleanlimited.launch27.com/?w_cleaning', 'main');
-  f.click('https://highqualitycleanlimited.launch27.com/?w_cleaning', 'main');
-  assert.deepEqual(f.interactions.map(event => event.detail.name).filter(name => name.startsWith('booking')), ['booking_fallback_clicked']);
+  // The two real links, each with its actual ancestors: the top bar is a labelled group in main, not a nav,
+  // so both resolve to placement main and share one dedup key.
+  const chains = launch27Chains(page);
+  assert.equal(chains.length, 2);
+  assert.match(chains[0].at(-1).attrs, /class="hm-cta-link utility-inline-cta"/);
+  assert.ok(chains[0].some(el => el.name === 'div' && /role="group"/.test(el.attrs)), 'top link sits in the group');
+  for (const chain of chains) {
+    assert.ok(chain.some(el => el.name === 'main'), 'inside main');
+    assert.ok(!chain.some(el => ['nav', 'header', 'footer'].includes(el.name)), 'no nav, header or footer ancestor');
+  }
+  const clicked = clicks => {
+    const f = fixture('highqualityclean.co.uk');
+    f.window.hqcCookiePreferences.analytics = true;
+    f.emit('hqc:cookie-preferences-updated');
+    clicks.forEach(chain => f.clickChain(chain));
+    return f.interactions.filter(event => event.detail.name.startsWith('booking')).map(event => [event.detail.name, event.detail.props.placement]);
+  };
+  assert.deepEqual(clicked([chains[0], chains[1], chains[0], chains[1]]), [['booking_fallback_clicked', 'main']]);
+  assert.deepEqual(clicked([chains[1], chains[0]]), [['booking_fallback_clicked', 'main']]);
+  // Guard: the same links under a nav would be counted twice, which is why the bar is not a nav.
+  const navTop = [...chains[0].slice(0, -1), { name: 'nav', id: '', attrs: '' }, chains[0].at(-1)];
+  assert.equal(clicked([navTop, chains[1]]).length, 2);
 });

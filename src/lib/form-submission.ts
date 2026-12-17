@@ -1,6 +1,6 @@
 import { isNonProductionRequest, previewResponse } from './preview';
 import { websiteEnquiryTags } from './enquiry-classification';
-import { cleanTag } from './attribution.js';
+import { canonicalLandingPage, cleanReferrer, cleanTag } from './attribution.js';
 
 type Environment = Record<string, string | undefined>;
 type FormKind = 'quote' | 'contact' | 'quick-form' | 'discount' | 'feedback';
@@ -96,9 +96,17 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   } catch { return json({ error: 'Invalid form data' }, 400); }
 
   const body: Record<string, string> = {};
+  const requestOrigin = new URL(request.url).origin;
   for (const key of ['name', 'email', ...allowedFields[kind]]) {
     if (!Object.hasOwn(input, key)) continue;
     const value = input[key];
+    // Attribution is optional context, cleaned before the generic type and
+    // length checks so it never stops an enquiry. A campaign tag that is not a
+    // short lowercase slug is blanked; the landing page keeps only its HQC path
+    // and the referrer only its origin (shared rules: ./attribution.js).
+    if (campaignFields.includes(key)) { body[key] = cleanTag(value); continue; }
+    if (key === 'landing_page') { body[key] = canonicalLandingPage(value, [requestOrigin]); continue; }
+    if (key === 'referrer') { body[key] = cleanReferrer(value); continue; }
     const limit = ['details', 'message', 'summary', 'feedback', 'mobilisation_requirements'].includes(key) ? 8000 : 2000;
     if (typeof value !== 'string' || value.length > limit) return json({ error: 'Please check this field', field: key }, 400);
     body[key] = value.trim();
@@ -129,11 +137,6 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   if (required.includes('privacy_consent') && body.privacy_consent !== 'yes') {
     return json({ error: 'Please confirm the privacy notice', field: 'privacy_consent' }, 400);
   }
-  // Campaign tags are optional context: a value that is not a short lowercase
-  // slug is blanked, never rejected, so a pasted email, phone or URL never
-  // reaches the CRM and never stops an enquiry (shared rule: ./attribution.js).
-  for (const field of campaignFields) if (field in body) body[field] = cleanTag(body[field]);
-
   if (kind === 'quote') {
     body.route ||= body.service === 'office' ? 'commercial' : 'residential';
     if (!['residential', 'commercial', 'complex'].includes(body.route)) return json({ error: 'Invalid enquiry route', field: 'route' }, 400);
