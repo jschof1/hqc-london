@@ -183,7 +183,7 @@
             "route": "/",
             "width": 1440,
             "height": 900,
-            "sha256": "063f6f4482047b1f05a9a7d9d1404ab8c456589578c73f5b102c88b314380909",
+            "sha256": "6b9349f6f1da0787b2d91e09dffa3876f7732ebdae9f04f0be5006b60f428714",
             "capturedAt": "2026-12-17T18:46:34.835Z"
           },
           "mobile": {
@@ -206,7 +206,7 @@
             "route": "/book-essential-clean/",
             "width": 390,
             "height": 844,
-            "sha256": "b6ba37b2b46ca59e7377062f4aacea5ea29c89e0fa42e89d1a8d53eb5785080",
+            "sha256": "b6ba37b2b46ca59e7377062f4aacea5ea29c89e0fa42e89d1a8d53eb75785080",
             "capturedAt": "2026-12-17T18:48:18.025Z"
           }
         },
