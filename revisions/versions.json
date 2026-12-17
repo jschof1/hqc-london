@@ -7306,6 +7306,16 @@
         "path": "revisions/hqc-booking-utm-seo-2026-12-17.json"
       },
       "captureDate": "2026-12-17"
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo-r3",
+      "commit": "5afe41cd144d9a8115f168069fc2d3d7ac171d79",
+      "evidenceType": "local",
+      "captureManifest": {
+        "commit": "730841cc49bf86c7ac3de2fa7f6133da1bfeb2d2",
+        "path": "revisions/hqc-booking-utm-seo-2026-12-17.json"
+      },
+      "captureDate": "2026-12-17"
     }
   ]
 }
