@@ -41,8 +41,11 @@ const SAFE_ORIGIN = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
 
 function landing(value, trustedOrigins) {
   if (typeof value !== 'string' || value.length > 2000) return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed !== value) return null;
+  if (!/^(\/(?!\/)|https?:\/\/)/i.test(trimmed)) return null;
   try {
-    const url = new URL(value, HQC_ORIGIN);
+    const url = trimmed.startsWith('/') ? new URL(trimmed, HQC_ORIGIN) : new URL(trimmed);
     if (!['http:', 'https:'].includes(url.protocol) || !SAFE_PATH.test(url.pathname)) return null;
     if (url.protocol === 'https:' && HQC_HOSTS.has(url.hostname) && !url.port) return { origin: HQC_ORIGIN, path: url.pathname };
     return trustedOrigins.includes(url.origin) ? { origin: url.origin, path: url.pathname } : null;

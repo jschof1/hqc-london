@@ -1037,6 +1037,13 @@ test('landing page and referrer are reduced to an HQC path and an external origi
       { landing_page: 'https://highqualityclean.co.uk/deep-cleaning-london/', referrer: 'https://www.google.com' }],
     [{ landing_page: `https://highqualityclean.co.uk/${'a'.repeat(2001)}`, referrer: 42 }, { landing_page: '', referrer: '' }],
     [{ landing_page: ['https://highqualityclean.co.uk/'], referrer: { href: 'https://x.example' } }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '', referrer: '' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '   ', referrer: '   ' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '?utm_source=x', referrer: '' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '#top', referrer: '' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '//evil.example/path', referrer: '' }, { landing_page: '', referrer: '' }],
+    [{ landing_page: '/', referrer: '' }, { landing_page: 'https://highqualityclean.co.uk/', referrer: '' }],
+    [{ landing_page: 'https://highqualityclean.co.uk/', referrer: '' }, { landing_page: 'https://highqualityclean.co.uk/', referrer: '' }],
   ];
   for (const kind of ['quote', 'contact']) {
     for (const [input, expected] of cases) {
@@ -1118,6 +1125,24 @@ test('quote and contact hidden fields are filled only from consented, cleaned at
   accepted.local.set('hqc:cookie-preferences:v1', JSON.stringify({ version: 1, analytics: false }));
   accepted.listeners['hqc:cookie-preferences-updated'].forEach(fn => fn());
   assert.ok(Object.values(accepted.values()).every(value => value === ''));
+  // Submitting those blank hidden fields after declined or withdrawn consent must keep attribution blank in both receivers (never invent homepage).
+  const declined = run({ version: 1, analytics: false }, stored).values();
+  const withdrawn = accepted.values();
+  const contactKeys = ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign'];
+  const quoteKeys = [...contactKeys, 'utm_term', 'utm_content', 'utm_id'];
+  for (const [label, fields] of [['declined', declined], ['withdrawn', withdrawn]]) {
+    await capture(async calls => {
+      const qRes = await invoke('quote', { ...quote, ...fields });
+      assert.equal(qRes.status, 200, `quote ${label}`);
+      assert.equal(calls.length, 1, `quote ${label}`);
+      for (const key of quoteKeys) assert.equal(calls[0].payload[key], '', `quote ${label} ${key}`);
+      const contactFields = Object.fromEntries(contactKeys.map(key => [key, fields[key]]));
+      const cRes = await invoke('contact', { ...contactForm, ...contactFields });
+      assert.equal(cRes.status, 200, `contact ${label}`);
+      assert.equal(calls.length, 2, `contact ${label}`);
+      for (const key of contactKeys) assert.equal(calls[1].payload[key], '', `contact ${label} ${key}`);
+    });
+  }
   const contact = await readFile(new URL('../src/pages/contact.astro', import.meta.url), 'utf8');
   for (const name of ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign']) assert.match(contact, new RegExp(`<input type="hidden" name="${name}" />`));
   assert.match(contact, /watchAttributionFields\(form\);/);
