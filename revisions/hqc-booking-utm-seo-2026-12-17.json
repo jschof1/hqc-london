@@ -1,0 +1,89 @@
+{
+  "versions": [
+    {
+      "id": "dec17-hqc-booking-utm-seo",
+      "commit": "b3c5ebe77f5721bb93a70f523520b6f2d41fbb84",
+      "evidenceType": "local",
+      "captureDate": "2026-12-17",
+      "pages": {
+        "home": {
+          "desktop": {
+            "route": "/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "568edee19cf14c2a8d86d556a32c3e2970cd9991f11ce0c02e6f4947e1e90c2b",
+            "capturedAt": "2026-12-17T18:19:26.893+00:00"
+          },
+          "mobile": {
+            "route": "/",
+            "width": 390,
+            "height": 844,
+            "sha256": "0ae0eea1147787207d595cbf139dc6eaf40694c763cd79ecbb8fd34a3d574249",
+            "capturedAt": "2026-12-17T18:19:45.940+00:00"
+          }
+        },
+        "booking": {
+          "desktop": {
+            "route": "/book-essential-clean/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d1331dea144c18bcc4fb754ba85313083c5ead424cde41aa5278ff7468bc1e1c",
+            "capturedAt": "2026-12-17T18:19:37.052+00:00"
+          },
+          "mobile": {
+            "route": "/book-essential-clean/",
+            "width": 390,
+            "height": 844,
+            "sha256": "011ae358826a7387fd502714fa9bd89591cf41817d5b84f4a55ad5f0c8e6cc23",
+            "capturedAt": "2026-12-17T18:19:58.388+00:00"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "route": "/request-a-quote/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "035199dca8dd063344ab056e1e1594e3de05de30c3ab87183c351799eb5d2564",
+            "capturedAt": "2026-12-17T18:19:39.829+00:00"
+          },
+          "mobile": {
+            "route": "/request-a-quote/",
+            "width": 390,
+            "height": 844,
+            "sha256": "c8d2c1ae133312543370dd8011e8fcb70cbe6024896b0dd65980866a1da41b2a",
+            "capturedAt": "2026-12-17T18:20:00.783+00:00"
+          }
+        },
+        "wandsworth": {
+          "desktop": {
+            "route": "/locations/london/wandsworth/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d7980c4017c17fc5c15746d0904e7b155d88f419e6dc859f622666f34a970ff3",
+            "capturedAt": "2026-12-17T18:19:42.968+00:00"
+          },
+          "mobile": {
+            "route": "/locations/london/wandsworth/",
+            "width": 390,
+            "height": 844,
+            "sha256": "860e708b069458468cffdf987a291e71be451591c2d427e04703f9cf99daaa97",
+            "capturedAt": "2026-12-17T18:20:03.235+00:00"
+          }
+        }
+      },
+      "checks": [
+        "The exact local build was served with wrangler pages dev and captured in Chromium at 1440x900 and 390x844 after choosing Reject Non-Essential. No page errors and no horizontal overflow.",
+        "Booking page: the live Launch27 form resized the frame to 8069px on desktop and 12491px on mobile. The new-tab link shows at both sizes and the jump link only below 1024px.",
+        "The residential quote route shows the Essential Clean booking note. Wandsworth links to End of Tenancy, Deep Cleaning, Essential Clean and the booking page.",
+        "Locally, /estimate-flow redirects with a 301 to /request-a-quote/, /booking and /booking/ to /book-essential-clean/, and /book still to /request-a-quote/.",
+        "Built pages compared with the 40df713 baseline build: image references changed only from the six PNGs to WebP plus the two new related-card thumbnails. Sitemap URLs unchanged.",
+        "All suites passed: test:forms, test:analytics, test:seo, Pedro audit, Terms, Phase 8 release, dashboard and test:revisions. The build passed with the Phase 8 release guard."
+      ],
+      "outstanding": [
+        "Production release stays subject to the Phase 8 production hold and a reviewed pull request.",
+        "Not yet verified: a consented production event carrying utm tags and gbp or partner acquisition_source in PostHog, and a GHL contact receiving the hqc - channel tag.",
+        "Not yet verified: Launch27 completed bookings and payments. They are recorded in Launch27, not in website analytics."
+      ]
+    }
+  ]
+}
