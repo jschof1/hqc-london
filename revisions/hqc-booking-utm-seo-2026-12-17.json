@@ -84,6 +84,93 @@
         "Not yet verified: a consented production event carrying utm tags and gbp or partner acquisition_source in PostHog, and a GHL contact receiving the hqc - channel tag.",
         "Not yet verified: Launch27 completed bookings and payments. They are recorded in Launch27, not in website analytics."
       ]
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo-r2",
+      "commit": "ef0ea1a6b184440289a53570920304a1072b4b6c",
+      "evidenceType": "local",
+      "captureDate": "2026-12-17",
+      "pages": {
+        "home": {
+          "desktop": {
+            "route": "/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "6b9349f6f1da0787b2d91e09dffa3876f7732ebdae9f04f0be5006b60f428714",
+            "capturedAt": "2026-12-17T18:46:34.835Z"
+          },
+          "mobile": {
+            "route": "/",
+            "width": 390,
+            "height": 844,
+            "sha256": "505c6834ce1d24fdf0bf1def9ca75830a21bf435568697d06b7a7397d8cd44fc",
+            "capturedAt": "2026-12-17T18:47:42.515Z"
+          }
+        },
+        "booking": {
+          "desktop": {
+            "route": "/book-essential-clean/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d1331dea144c18bcc4fb754ba85313083c5ead424cde41aa5278ff7468bc1e1c",
+            "capturedAt": "2026-12-17T18:47:01.901Z"
+          },
+          "mobile": {
+            "route": "/book-essential-clean/",
+            "width": 390,
+            "height": 844,
+            "sha256": "b6ba37b2b46ca59e7377062f4aacea5ea29c89e0fa42e89d1a8d53eb75785080",
+            "capturedAt": "2026-12-17T18:48:18.025Z"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "route": "/request-a-quote/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "035199dca8dd063344ab056e1e1594e3de05de30c3ab87183c351799eb5d2564",
+            "capturedAt": "2026-12-17T18:47:18.386Z"
+          },
+          "mobile": {
+            "route": "/request-a-quote/",
+            "width": 390,
+            "height": 844,
+            "sha256": "8d009e95294b8e44271b77bd21c9cfebe17d5369c965705418288feaa2899bce",
+            "capturedAt": "2026-12-17T18:48:37.838Z"
+          }
+        },
+        "wandsworth": {
+          "desktop": {
+            "route": "/locations/london/wandsworth/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d7980c4017c17fc5c15746d0904e7b155d88f419e6dc859f622666f34a970ff3",
+            "capturedAt": "2026-12-17T18:47:29.248Z"
+          },
+          "mobile": {
+            "route": "/locations/london/wandsworth/",
+            "width": 390,
+            "height": 844,
+            "sha256": "695c29a6f5818e315929c8e58df8055f6b579bc17c27ab6e7383d0b28362b43f",
+            "capturedAt": "2026-12-17T18:48:53.758Z"
+          }
+        }
+      },
+      "checks": [
+        "Supersedes dec17-hqc-booking-utm-seo (b3c5ebe) after the independent review: phone-like and space-padded campaign tags are dropped everywhere, optional attribution never rejects a form, both Launch27 links count once per page, and the dashboard marks days before 10 December 2026 unavailable and hides incomplete comparisons.",
+        "The exact local build of this commit was served with wrangler pages dev on Montech and captured in Chromium (Playwright 1.63.0) at 1440x900 and 390x844 after choosing Reject Non-Essential. No page errors and no horizontal overflow on any of the eight pages.",
+        "Each page was scrolled section by section, waiting for visible images to decode, before the full-length capture. pedro-on-site-original.webp decoded at 1448x1086 at both widths (home-desktop-founder 0fbbe30f15ed, home-mobile-founder 9dc4a33e3af4). All four Wandsworth nearby-area images decoded with non-zero natural widths at both widths (wandsworth-desktop-nearby 10446557fbb7, wandsworth-mobile-nearby 85047a44e2a8).",
+        "Booking page: the live Launch27 frame resized to 8069px on desktop and 12491px on mobile, showing 28 visible fields. Captures show the first fields (booking-desktop-form-top d5a4d1dc38c9, booking-mobile-jump cbc8691b6b55) and the final REQUEST BOOKING control with the Terms text (booking-desktop-form-bottom 05cecb9e5236, booking-mobile-form-bottom ce2520ae424f). Nothing was submitted.",
+        "Mobile 'Jump to booking form' placed the form 80px from the top, below the fixed header. The jump link is hidden at 1440px. Narrowing the same desktop document to 390px changed the frame height from 8069px to 12491px.",
+        "With every Launch27 request blocked, the frame keeps its default 850px height and both the top 'Open booking form in a new tab' link and the lower fallback link stay visible (booking-desktop-provider-blocked 6a808587a4de, booking-mobile-provider-blocked db5fff69b8df).",
+        "The desktop Homes menu and the mobile menu each show the Book Essential Clean link (home-desktop-menu 8e62c14684c4, home-mobile-menu c48beceb338d).",
+        "All suites passed on Montech (Node 24): test:forms (49 + 1), test:analytics (52), test:seo (11), Pedro audit (21), Terms and Phase 8 release (21), dashboard (50) and test:revisions (19). check:revision:scope passed and build:review succeeded with the Phase 8 release guard."
+      ],
+      "outstanding": [
+        "Production release stays subject to the Phase 8 production hold, an independent re-check and a reviewed pull request.",
+        "Not yet verified: a consented production event carrying utm tags and gbp or partner acquisition_source in PostHog, the updated HogQL running against PostHog, and a GHL contact receiving the hqc - channel tag.",
+        "Not yet verified: Launch27 completed bookings and payments. They are recorded in Launch27, not in website analytics."
+      ]
     }
   ]
 }
