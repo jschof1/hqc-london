@@ -171,6 +171,87 @@
         "Not yet verified: a consented production event carrying utm tags and gbp or partner acquisition_source in PostHog, the updated HogQL running against PostHog, and a GHL contact receiving the hqc - channel tag.",
         "Not yet verified: Launch27 completed bookings and payments. They are recorded in Launch27, not in website analytics."
       ]
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo-r3",
+      "commit": "5afe41cd144d9a8115f168069fc2d3d7ac171d79",
+      "evidenceType": "local",
+      "captureDate": "2026-12-17",
+      "pages": {
+        "home": {
+          "desktop": {
+            "route": "/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "063f6f4482047b1f05a9a7d9d1404ab8c456589578c73f5b102c88b314380909",
+            "capturedAt": "2026-12-17T18:46:34.835Z"
+          },
+          "mobile": {
+            "route": "/",
+            "width": 390,
+            "height": 844,
+            "sha256": "505c6834ce1d24fdf0bf1def9ca75830a21bf435568697d06b7a7397d8cd44fc",
+            "capturedAt": "2026-12-17T18:47:42.515Z"
+          }
+        },
+        "booking": {
+          "desktop": {
+            "route": "/book-essential-clean/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d1331dea144c18bcc4fb754ba85313083c5ead424cde41aa5278ff7468bc1e1c",
+            "capturedAt": "2026-12-17T18:47:01.901Z"
+          },
+          "mobile": {
+            "route": "/book-essential-clean/",
+            "width": 390,
+            "height": 844,
+            "sha256": "b6ba37b2b46ca59e7377062f4aacea5ea29c89e0fa42e89d1a8d53eb5785080",
+            "capturedAt": "2026-12-17T18:48:18.025Z"
+          }
+        },
+        "quote": {
+          "desktop": {
+            "route": "/request-a-quote/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "035199dca8dd063344ab056e1e1594e3de05de30c3ab87183c351799eb5d2564",
+            "capturedAt": "2026-12-17T18:47:18.386Z"
+          },
+          "mobile": {
+            "route": "/request-a-quote/",
+            "width": 390,
+            "height": 844,
+            "sha256": "8d009e95294b8e44271b77bd21c9cfebe17d5369c965705418288feaa2899bce",
+            "capturedAt": "2026-12-17T18:48:37.838Z"
+          }
+        },
+        "wandsworth": {
+          "desktop": {
+            "route": "/locations/london/wandsworth/",
+            "width": 1440,
+            "height": 900,
+            "sha256": "d7980c4017c17fc5c15746d0904e7b155d88f419e6dc859f622666f34a970ff3",
+            "capturedAt": "2026-12-17T18:47:29.248Z"
+          },
+          "mobile": {
+            "route": "/locations/london/wandsworth/",
+            "width": 390,
+            "height": 844,
+            "sha256": "695c29a6f5818e315929c8e58df8055f6b579bc17c27ab6e7383d0b28362b43f",
+            "capturedAt": "2026-12-17T18:48:53.758Z"
+          }
+        }
+      },
+      "checks": [
+        "Supersedes dec17-hqc-booking-utm-seo-r2 (ef0ea1a) after the independent Codex re-check: landing() in src/lib/attribution.js now rejects empty, whitespace-only, query-only, fragment-only and protocol-relative strings before URL resolution, preserving empty landing_page when analytics consent is declined or withdrawn while keeping explicit / and https://highqualityclean.co.uk/ paths valid. Zero markup, CSS or image changes relative to r2; the verified r2 local captures apply unchanged.",
+        "All suites passed on Montech (Node 24) at exact commit 5afe41cd144d: test:forms (49 + 1, including declined/withdrawn end-to-end blank attribution assertions on quote and contact), test:analytics (52), test:seo (11), Pedro audit (21), Terms and Phase 8 release (21), dashboard (50) and test:revisions (19). build:review succeeded cleanly with 45 canonical URLs."
+      ],
+      "outstanding": [
+        "Production release stays subject to the Phase 8 production hold, final independent sign-off and a reviewed pull request.",
+        "Not yet verified: a consented production event carrying utm tags and gbp or partner acquisition_source in PostHog, the updated HogQL running against PostHog, and a GHL contact receiving the hqc - channel tag.",
+        "Not yet verified: Launch27 completed bookings and payments. They are recorded in Launch27, not in website analytics."
+      ]
     }
   ]
 }
