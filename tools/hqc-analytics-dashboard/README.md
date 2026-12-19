@@ -2,7 +2,8 @@
 
 A small Cloudflare Worker that shows High Quality Clean's website figures from
 PostHog EU project **381052**: visitors and pages viewed, daily trend, sources,
-most viewed pages, the enquiry journey (started, sent, accepted by the website), form problems,
+most viewed pages, tracked links and partners, Essential Clean™ booking interest,
+the enquiry journey (started, sent, accepted by the website), form problems,
 and calls, clicks and booking interest for the last 7, 30 or 90 London calendar
 days, compared with the same number of days before. The current period
 includes today so far; the earlier period is complete, and the page says so.
@@ -10,6 +11,27 @@ includes today so far; the earlier period is complete, and the page says so.
 Headline enquiries count only the quote, quick enquiry and introductory offer
 forms. Other forms are listed separately. Enquiry journey and action figures are
 event counts, not people, so the page shows no conversion percentages.
+
+Booking page views and Launch27 booking link clicks are always shown, including
+zero. The page says that completed bookings and payments are recorded separately
+in Launch27, and that current website tracking started on 10 December 2026:
+earlier history is unavailable in this view, not zero. In the daily figures,
+days before 10 December 2026 are marked Unavailable (no figure, no bar), 10
+December is marked partial, and later days with no visits show a real 0.
+Previous-period comparisons are hidden until the earlier period starts after 10
+December 2026, so it is fully tracked.
+
+Sources include Google Business Profile (`gbp`) and Partner websites
+(`partner`), set by tagged links. "Tracked links and partners" lists each
+cleaned `utm_source`, `utm_medium` and `utm_campaign` combination (the top 10)
+with visitors, pages viewed and accepted quote, quick enquiry and offer forms.
+The site only sends lowercase slugs of up to 48 characters with no whitespace
+and no six digits, even split by hyphens or underscores, so a phone number is
+dropped (`src/lib/attribution.js`); the query blanks anything else before
+grouping and the Worker checks every value again before it is escaped and shown.
+Each row shows its source, medium and campaign, for example "Partner website
+(referral)" or "Google Business Profile (organic)", so two tag sets never look
+alike.
 
 It is separate from the website build. It renders HTML on the server, sends no
 JavaScript to the browser and loads no external assets.
@@ -45,8 +67,8 @@ JavaScript to the browser and loads no external assets.
   count (7, 30 or 90), London dates computed by the Worker, and two fixed
   lists: the site's page allowlist, `src/data/analytics-paths.json` (bundled
   into the Worker and checked to be plain lowercase paths), and the known
-  source names. Results are grouped categories and counts; no row describes a
-  visitor, and unknown values are shown as "Other".
+  source names. Results are grouped categories, cleaned campaign slugs and
+  counts; no row describes a visitor, and unknown values are shown as "Other".
 - Page paths and sources are reduced to their displayed row (allowlisted path
   or "Other pages", known source or "Other") inside the query, before visitors
   are counted and the top 10 is taken. A visitor is counted once per row, and
@@ -117,6 +139,8 @@ cookie's attributes, forged, expired, tampered and revoked sessions,
 daily renewal, same-origin sign-out,
 configuration failures, London date windows across DST, headline form
 scope, wrong provider row shapes, stale fallback, the path allowlist and
-in-query path and source grouping, the comparison wording, provider
+in-query path and source grouping, the Google Business Profile and partner
+labels, the tracked-links query and its escaping, the always-visible booking
+figures and tracking start note, the comparison wording, provider
 errors, zero and truncated data, escaping, headings and layout rules. They use a mocked PostHog response; the live
 query response shape needs one signed-in check after release.

@@ -261,7 +261,7 @@ export const outcomePages: OutcomePage[] = [
     secondaryCta: 'Request a Quote',
     secondaryHref: `${quote}?route=residential`,
     proof: ['Essential Clean for maintenance-ready homes', 'Manual quotes for restoration and moving services', 'Assessment route for large or complex properties'],
-    related: [{ label: 'Essential Clean', href: '/essential-clean-london/' }, { label: 'Deep cleaning', href: '/deep-cleaning-london/' }, { label: 'Move-In Reset', href: '/move-in-cleaning-london/' }],
+    related: [{ label: 'Essential Clean', href: '/essential-clean-london/' }, { label: 'Deep cleaning', href: '/deep-cleaning-london/' }, { label: 'Move-In Reset', href: '/move-in-cleaning-london/' }, { label: 'Book Essential Clean™', href: '/book-essential-clean/' }],
     sections: [
       { title: 'Which Home Cleaning Service Is Right for You?', items: [
         { title: 'Keep my home consistently clean — Essential Clean™', copy: 'For maintenance-ready homes requiring a one-off, weekly or fortnightly maintenance service.', href: '/essential-clean-london/', cta: 'Check Essential Clean™ suitability' },
@@ -418,7 +418,7 @@ export const outcomePages: OutcomePage[] = [
     secondaryCta: 'Check Essential Clean™ Pricing',
     secondaryHref: '/essential-clean-london/',
     proof: ['Condition and scope affect labour', 'Access, parking and timing are considered', 'Fixed examples will only be published when validated'],
-    related: [{ label: 'Essential Clean', href: '/essential-clean-london/' }, { label: 'Office cleaning', href: '/office-cleaning-london/' }, { label: 'Cleaning FAQs', href: '/cleaning-faqs/' }]
+    related: [{ label: 'Essential Clean', href: '/essential-clean-london/' }, { label: 'Office cleaning', href: '/office-cleaning-london/' }, { label: 'Cleaning FAQs', href: '/cleaning-faqs/' }, { label: 'Book Essential Clean™', href: '/book-essential-clean/' }]
   },
   {
     slug: 'cleaning-faqs',

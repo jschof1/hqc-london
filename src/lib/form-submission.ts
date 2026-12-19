@@ -1,5 +1,6 @@
 import { isNonProductionRequest, previewResponse } from './preview';
 import { websiteEnquiryTags } from './enquiry-classification';
+import { canonicalLandingPage, cleanReferrer, cleanTag } from './attribution.js';
 
 type Environment = Record<string, string | undefined>;
 type FormKind = 'quote' | 'contact' | 'quick-form' | 'discount' | 'feedback';
@@ -15,9 +16,11 @@ const quoteFields = ['phone', 'postcode', 'service', 'route', 'buyer', 'service_
   'mobilisation_requirements', 'tupe_context', 'property_type', 'bedrooms', 'bathrooms',
   'email_marketing_consent', 'privacy_consent', 'source_page', 'landing_page', 'referrer', 'utm_source', 'utm_medium',
   'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'intent'];
+const attributionFields = ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign'];
+const campaignFields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
 const allowedFields: Record<FormKind, string[]> = {
   quote: quoteFields,
-  contact: ['phone', 'postcode', 'service', 'message', 'email_marketing_consent'],
+  contact: ['phone', 'postcode', 'service', 'message', 'email_marketing_consent', ...attributionFields],
   'quick-form': ['phone', 'postcode', 'service', 'area', 'property_type', 'details', 'message', 'privacy_consent', 'page_url'],
   discount: ['phone', 'type', 'summary', 'message', 'page_url'],
   feedback: ['rating', 'reference', 'feedback'],
@@ -93,9 +96,17 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   } catch { return json({ error: 'Invalid form data' }, 400); }
 
   const body: Record<string, string> = {};
+  const requestOrigin = new URL(request.url).origin;
   for (const key of ['name', 'email', ...allowedFields[kind]]) {
     if (!Object.hasOwn(input, key)) continue;
     const value = input[key];
+    // Attribution is optional context, cleaned before the generic type and
+    // length checks so it never stops an enquiry. A campaign tag that is not a
+    // short lowercase slug is blanked; the landing page keeps only its HQC path
+    // and the referrer only its origin (shared rules: ./attribution.js).
+    if (campaignFields.includes(key)) { body[key] = cleanTag(value); continue; }
+    if (key === 'landing_page') { body[key] = canonicalLandingPage(value, [requestOrigin]); continue; }
+    if (key === 'referrer') { body[key] = cleanReferrer(value); continue; }
     const limit = ['details', 'message', 'summary', 'feedback', 'mobilisation_requirements'].includes(key) ? 8000 : 2000;
     if (typeof value !== 'string' || value.length > limit) return json({ error: 'Please check this field', field: key }, 400);
     body[key] = value.trim();
@@ -126,7 +137,6 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   if (required.includes('privacy_consent') && body.privacy_consent !== 'yes') {
     return json({ error: 'Please confirm the privacy notice', field: 'privacy_consent' }, 400);
   }
-
   if (kind === 'quote') {
     body.route ||= body.service === 'office' ? 'commercial' : 'residential';
     if (!['residential', 'commercial', 'complex'].includes(body.route)) return json({ error: 'Invalid enquiry route', field: 'route' }, 400);
@@ -162,7 +172,7 @@ export async function submitForm(request: Request, env: Environment, kind: FormK
   } else if (kind === 'contact' || kind === 'quick-form') {
     if (contact) {
       if (!contactTopics.has(body.service)) return json({ error: 'Please choose a contact topic', field: 'service' }, 400);
-      for (const key of Object.keys(body)) if (!['name', 'email', 'phone', 'postcode', 'service', 'message', 'privacy_consent', 'email_marketing_consent'].includes(key)) delete body[key];
+      for (const key of Object.keys(body)) if (!['name', 'email', 'phone', 'postcode', 'service', 'message', 'privacy_consent', 'email_marketing_consent', ...attributionFields].includes(key)) delete body[key];
       body.source = 'contact_page';
       body.enquiry_type = 'contact';
     } else {

@@ -147,6 +147,8 @@ export const destinationThumbnails: Record<string, CardImageId[]> = {
   'cleaning-prices-london': ['g-scope-plan', 'r-checklist-home', 'g-enquiry', 'g-planner', 'g-phone-desk', 'k-media', 'k-supplies', 'g-site-review', 'g-planner', 'g-phone-desk', 'k-media', 'k-supplies', 'g-site-review'],
   'reviews-case-studies': ['g-phone-desk', 'k-media', 'g-enquiry', 'g-planner', 'k-supplies', 'g-site-review', 'g-planner', 'k-supplies', 'g-site-review'],
   'areas-we-cover': ['p-postcode', 'p-van-street', 'p-mansion-blocks', 'p-corridor', 'p-trades', 'p-report-photo', 'p-signoff', 'p-lift', 'g-planner', 'g-phone-desk', 'k-media', 'g-enquiry', 'k-supplies', 'g-site-review'],
+  // The Essential Clean™ booking page is not an outcome page; its candidates lead with its own hero.
+  'book-essential-clean': ['r-bed-made', 'r-checklist-home', 'r-kitchen-wipe', 'r-bathroom-shine', 'g-planner', 'k-supplies'],
   'cleaning-services-east-london': ['p-mansion-blocks', 'p-van-street', 'p-postcode', 'p-corridor', 'p-trades', 'p-report-photo', 'p-signoff', 'p-lift', 'g-planner', 'g-phone-desk', 'k-media', 'g-enquiry', 'k-supplies', 'g-site-review']
 };
 

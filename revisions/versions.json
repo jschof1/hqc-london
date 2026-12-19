@@ -7286,6 +7286,36 @@
         "path": "revisions/hqc-posthog-dashboard-2026-12-03.json"
       },
       "captureDate": "2026-12-03"
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo",
+      "commit": "b3c5ebe77f5721bb93a70f523520b6f2d41fbb84",
+      "evidenceType": "local",
+      "captureManifest": {
+        "commit": "f5995cc76c4a3a3a937794b037a2bbae143da380",
+        "path": "revisions/hqc-booking-utm-seo-2026-12-17.json"
+      },
+      "captureDate": "2026-12-17"
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo-r2",
+      "commit": "ef0ea1a6b184440289a53570920304a1072b4b6c",
+      "evidenceType": "local",
+      "captureManifest": {
+        "commit": "b5007eeb4c06019ca572c90dd3d4d87f3a4e574e",
+        "path": "revisions/hqc-booking-utm-seo-2026-12-17.json"
+      },
+      "captureDate": "2026-12-17"
+    },
+    {
+      "id": "dec17-hqc-booking-utm-seo-r3",
+      "commit": "5afe41cd144d9a8115f168069fc2d3d7ac171d79",
+      "evidenceType": "local",
+      "captureManifest": {
+        "commit": "88e3db112db16d73b08cb1de87c38d8c5b5860ff",
+        "path": "revisions/hqc-booking-utm-seo-2026-12-17.json"
+      },
+      "captureDate": "2026-12-17"
     }
   ]
 }

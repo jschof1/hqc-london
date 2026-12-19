@@ -92,7 +92,8 @@ const relatedImages: CardImage[] = page.related.map((link) => {
   const destination = renderedOutcomeSlugs.includes(slug) ? getPageVisual(slug) : undefined;
   // Review B3: only a light WebP hero is used as a thumbnail (its 800px variant when one exists).
   // Keep the existing related-route thumbnails for Complex after its dedicated hero changes.
-  const thumbnail = destination?.relatedThumbnail ?? (destination && slug !== 'complex-property-cleaning-london' && destination.hero.endsWith('.webp')
+  // Heroes converted from oversized PNGs opt out with heroAsThumbnail: false.
+  const thumbnail = destination?.relatedThumbnail ?? (destination && slug !== 'complex-property-cleaning-london' && destination.heroAsThumbnail !== false && destination.hero.endsWith('.webp')
     ? { src: destination.hero.replace(/-1600\.webp$/, '-800.webp'), alt: destination.heroAlt }
     : undefined);
   const fallbacks = [
