@@ -1,74 +1,34 @@
 {
   "schemaVersion": 1,
-  "baseline": "40df713fb08a5f3f28ea7caee56b0bf05b9c8678",
-  "request": "Jack, 17 December 2026: \"check analytics - no booking form lets try and fix it\", plus a partner tracking link (UTM) Pedro can give to other websites and Pedro's 10 December Google Business Profile links (utm_campaign=gbp). Fix booking-form findability, Launch27 mobile usability and booking tracking; carry sanitised partner and GBP UTM tags through PostHog, the quote and contact forms, CRM tags and the private dashboard; fix the critical technical SEO and image-size findings from the 17 December read-only audit. Private evidence: T3 orchestrator thread 2d4084e5 and its Antigravity audit notes 01-website-analytics-audit and 04-partner-utm-tracking.",
+  "baseline": "17af9d1427370d5cb95c63968b5fd9c77a10b130",
+  "request": "Jack, 24 December 2026, on the GitHub clean-up finding that an Unsplash key is in this public repository and should be replaced: \"go ahead and make all these fixes but only for hyper, metro, hq\". Remove the key file. No website change.",
   "requirements": [
     {
       "id": "R01",
-      "text": "Booking findability and Launch27 usability: the booking page accepts both the legacy iframeHeight message and Launch27's {value, iframeId} height message from the exact Launch27 origin and frame, with a 20000px cap; a compact bar above the frame offers 'Open booking form in a new tab' and, on mobile, 'Jump to booking form'; existing notices and the bottom fallback stay. Add direct 'Book Essential Clean™' links in the desktop and mobile Homes menus, as related links on home cleaning and prices, and as a subtle notice in the quote form's Home route. Booking page views and Launch27 link clicks stay tracked once each without duplicates. Pedro-approved copy in phase8-copy.json is unchanged."
-    },
-    {
-      "id": "R02",
-      "text": "Partner and GBP attribution: one shared slug sanitiser (lowercase [a-z0-9][a-z0-9_-]{0,47}, no run of 6+ digits; anything else dropped) used by the consent-gated head capture, PostHog, both form pages, the form Worker and the dashboard. PostHog adds acquisition_source gbp/partner and sanitised utm_source/utm_medium/utm_campaign (tracking_version hqc-posthog-v3); SDK campaign properties stay stripped. The contact form forwards landing_page, referrer and the three UTM fields like the quote form. The Worker re-sanitises UTM values without rejecting a form and adds only the finite CRM tags 'hqc - channel - gbp' or 'hqc - channel - partner' to sales enquiries. The dashboard labels Google Business Profile and Partner websites, adds a 'Tracked links and partners' table, and always shows booking page views and Launch27 link clicks with an honest note on what is and is not measured and that current tracking began on 10 December 2026. Docs describe the hqc-posthog-v3 contract."
-    },
-    {
-      "id": "R03",
-      "text": "Technical SEO and performance: the business JSON-LD uses the valid single type LocalBusiness (Service nodes keep serviceType) and lists the Google Maps CID in sameAs; /estimate-flow and the booking vanity paths (/booking, /book-now, /book-a-clean, /booking-form, /book-online, with or without trailing slash) 301 to /request-a-quote/ and /book-essential-clean/ respectively, keeping /book unchanged; the six PNGs over 1 MB are served as WebP siblings (originals kept, existing richmond-living-room.webp reused) with every src reference updated and related-route thumbnails unchanged; London area pages link directly to End of Tenancy, Deep Cleaning, Essential Clean™ and Book Essential Clean™; the feedback reference placeholder no longer says 'Example'."
-    },
-    {
-      "id": "R04",
-      "text": "Tests cover every change; forms, analytics, SEO, Pedro audit, Terms, Phase 8 release, dashboard and revision suites pass; the review build succeeds; local desktop and mobile captures of the home, booking, quote and Wandsworth pages are recorded with SHA-256 hashes in a committed capture manifest registered in revisions/versions.json, and the full revision check passes."
+      "text": "docs/unsplashkey.txt is removed from the repository. Nothing in the site, scripts or functions reads it. Replacing the key at Unsplash is tracked outside this repository, because the old value stays in the Git history."
     }
   ],
   "allowedFiles": [
-    { "path": "revisions/current.json", "requirements": ["R04"], "allowDelete": false },
-    { "path": "revisions/versions.json", "requirements": ["R04"], "allowDelete": false },
-    { "path": "revisions/hqc-booking-utm-seo-2026-12-17.json", "requirements": ["R04"], "allowDelete": false },
-    { "path": "src/pages/book-essential-clean.astro", "requirements": ["R01"], "allowDelete": false },
-    { "path": "src/components/Header.astro", "requirements": ["R01"], "allowDelete": false },
-    { "path": "src/data/outcome-pages.ts", "requirements": ["R01"], "allowDelete": false },
-    { "path": "src/data/card-imagery.ts", "requirements": ["R01"], "allowDelete": false },
-    { "path": "src/pages/request-a-quote.astro", "requirements": ["R01", "R02"], "allowDelete": false },
-    { "path": "src/lib/attribution.js", "requirements": ["R02"], "allowDelete": false },
-    { "path": "src/scripts/attribution-fields.js", "requirements": ["R02"], "allowDelete": false },
-    { "path": "src/layouts/Layout.astro", "requirements": ["R02", "R03"], "allowDelete": false },
-    { "path": "src/scripts/posthog.ts", "requirements": ["R02"], "allowDelete": false },
-    { "path": "src/pages/contact.astro", "requirements": ["R02", "R03"], "allowDelete": false },
-    { "path": "src/lib/form-submission.ts", "requirements": ["R02"], "allowDelete": false },
-    { "path": "src/lib/enquiry-classification.ts", "requirements": ["R02"], "allowDelete": false },
-    { "path": "tools/hqc-analytics-dashboard/analytics.mjs", "requirements": ["R02"], "allowDelete": false },
-    { "path": "tools/hqc-analytics-dashboard/page.mjs", "requirements": ["R02"], "allowDelete": false },
-    { "path": "tools/hqc-analytics-dashboard/README.md", "requirements": ["R02"], "allowDelete": false },
-    { "path": "POSTHOG.md", "requirements": ["R02"], "allowDelete": false },
-    { "path": "src/middleware.ts", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/_redirects", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/images/generated/hqc-restoration-interior.webp", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/images/pedro-on-site-original.webp", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/images/generated/hqc-workplace-detail.webp", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/images/generated/hqc-kitchen-detail.webp", "requirements": ["R03"], "allowDelete": false },
-    { "path": "public/images/generated/hqc-office-hero.webp", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/data/page-visuals.ts", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/components/OutcomePage.astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/pages/index.astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/components/CaseStudies.astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/pages/case-studies.astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/styles/home-motion.css", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/pages/locations/london/[area].astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "src/pages/feedback.astro", "requirements": ["R03"], "allowDelete": false },
-    { "path": "scripts/verify-posthog.test.mjs", "requirements": ["R04"], "allowDelete": false },
-    { "path": "scripts/verify-form-submission.test.mjs", "requirements": ["R04"], "allowDelete": false },
-    { "path": "scripts/verify-seo-indexing.test.mjs", "requirements": ["R04"], "allowDelete": false },
-    { "path": "scripts/verify-phase8-analytics.test.mjs", "requirements": ["R04"], "allowDelete": false },
-    { "path": "tools/hqc-analytics-dashboard/dashboard.test.mjs", "requirements": ["R04"], "allowDelete": false }
+    {
+      "path": "revisions/current.json",
+      "requirements": [
+        "R01"
+      ],
+      "allowDelete": false
+    },
+    {
+      "path": "docs/unsplashkey.txt",
+      "requirements": [
+        "R01"
+      ],
+      "allowDelete": true
+    }
   ],
   "preserve": [
-    "No change to scripts/check-phase8-release.mjs, src/data/phase8-copy.json or src/data/phase8-legal.json; the Phase 8 production hold stays in force.",
-    "All Pedro-approved visible copy, photos, layout, claims, consent gating and withdrawal, form validation, receivers and secrets, Launch27 iframe src, existing redirects (including /book to /request-a-quote/), sitemap and analytics path allowlist stay as they are outside the listed requirements.",
-    "No file is deleted: the six original PNGs remain in public/images.",
-    "Contact-form enquiries stay untagged in the CRM; only sales enquiries receive the finite channel tags. Raw UTM slugs never become CRM tags.",
-    "Plausible payloads are unchanged; UTM values are not added to Plausible."
+    "Every page, image, form, redirect, tracking rule and build setting stays exactly as it is at the baseline; the application fingerprint does not change.",
+    "The Phase 8 production hold and all earlier accepted revisions stay in force."
   ],
   "verification": [
-    "npm run test:forms; npm run test:analytics; npm run test:seo; node --test scripts/verify-pedro-audit-corrections.test.mjs scripts/verify-terms-2026-11.test.mjs scripts/check-phase8-release.test.mjs tools/hqc-analytics-dashboard/dashboard.test.mjs; npm run test:revisions; npm run build:review; local desktop 1440x900 and mobile 390x844 captures of /, /book-essential-clean/, /request-a-quote/ and /locations/london/wandsworth/; npm run check:revision; independent review on another provider before any pull request."
+    "npm run check:revision; npm run test:revisions; no file outside docs/unsplashkey.txt and this packet changes; no release is needed."
   ]
 }
