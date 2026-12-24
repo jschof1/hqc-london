@@ -61,7 +61,7 @@ const legacyRedirects = new Map<string, string>([
   ['/services/airbnb-turnover', '/home-cleaning-london/'],
   ['/services/well-clean', '/deep-cleaning-london/'],
   ['/services/well-clean-advisory', '/contact/'],
-  ['/book', '/request-a-quote/'],
+  ['/book', '/book-essential-clean/'],
   // Legacy estimate form (still linked from Bark) and common booking vanity paths.
   ['/estimate-flow', '/request-a-quote/'],
   ['/booking', '/book-essential-clean/'],

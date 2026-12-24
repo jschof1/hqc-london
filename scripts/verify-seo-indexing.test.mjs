@@ -69,9 +69,10 @@ const vanityRedirects = [
   ['/book-a-clean', '/book-essential-clean/'],
   ['/booking-form', '/book-essential-clean/'],
   ['/book-online', '/book-essential-clean/'],
+  ['/book', '/book-essential-clean/'],
 ];
 
-test('the legacy estimate form and booking vanity paths redirect once to their final pages; /book is unchanged', async () => {
+test('the legacy estimate form and booking vanity paths (including /book) redirect once to their final pages', async () => {
   const middleware = await read('src/middleware.ts');
   const redirects = await read('public/_redirects');
   for (const [from, to] of vanityRedirects) {
@@ -82,8 +83,7 @@ test('the legacy estimate form and booking vanity paths redirect once to their f
     assert.ok(canonicalSitemapPaths.has(to) || existsSync(new URL(`../src/pages${to.replace(/\/$/, '')}.astro`, import.meta.url)), `${to} is a live page`);
     assert.equal((redirects.match(new RegExp(`^${from}/? `, 'gm')) ?? []).length, 2, `${from} is defined once`);
   }
-  assert.ok(middleware.includes("['/book', '/request-a-quote/']"));
-  assert.doesNotMatch(redirects, /^\/book\/? \/book-essential-clean\//m);
+  assert.doesNotMatch(redirects, /^\/book\/? \/request-a-quote\//m);
   for (const [, to] of vanityRedirects) assert.doesNotMatch(redirects, new RegExp(`^${to} `, 'm'), 'no chained redirect');
 });
 

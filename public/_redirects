@@ -82,8 +82,8 @@
 /services/well-clean-advisory/ /contact/ 301
 
 # Legacy navigation/CTA paths direct to the final canonical destination.
-/book /request-a-quote/ 301
-/book/ /request-a-quote/ 301
+/book /book-essential-clean/ 301
+/book/ /book-essential-clean/ 301
 /concierge /contact/ 301
 /concierge/ /contact/ 301
 /consulting /contact/ 301
